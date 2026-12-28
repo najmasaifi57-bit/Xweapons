@@ -35,13 +35,30 @@ public class CooldownManager {
     }
 
     public void startCooldown(Player player, int seconds) {
+        startCooldown(player, seconds, "Cooldown");
+    }
+
+    public void startCooldown(Player player, int seconds, String label) {
         UUID uuid = player.getUniqueId();
-        long durationMs = seconds * 1000L;
+        long durationMs = Math.max(1, seconds) * 1000L;
         long endTime = System.currentTimeMillis() + durationMs;
         cooldowns.put(uuid, endTime);
 
         removeBar(uuid);
-        BossBar bar = Bukkit.createBossBar("§cRuby Blade Cooldown", BarColor.RED, BarStyle.SOLID);
+
+        boolean bossbarEnabled = plugin.getConfig().getBoolean("settings.bossbar-enabled", true);
+        if (!bossbarEnabled) {
+            BukkitTask expiryTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (cooldowns.getOrDefault(uuid, 0L) <= System.currentTimeMillis()) {
+                    cooldowns.remove(uuid);
+                }
+            }, (durationMs / 50L) + 1L);
+            tasks.put(uuid, expiryTask);
+            return;
+        }
+
+        String cleanLabel = (label == null || label.isBlank()) ? "Cooldown" : label;
+        BossBar bar = Bukkit.createBossBar(cleanLabel, BarColor.RED, BarStyle.SOLID);
         bar.addPlayer(player);
         bars.put(uuid, bar);
 
@@ -54,7 +71,7 @@ public class CooldownManager {
             }
             double progress = Math.max(0.0, Math.min(1.0, (double) left / durationMs));
             bar.setProgress(progress);
-            bar.setTitle("§cRuby Blade §7- §f" + ((left + 999) / 1000) + "s");
+            bar.setTitle(cleanLabel + " §7- §f" + ((left + 999) / 1000) + "s");
         }, 0L, 2L);
 
         tasks.put(uuid, task);
