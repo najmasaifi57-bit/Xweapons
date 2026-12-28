@@ -1,1 +1,31 @@
+settings:
+  default-cooldown: 10
+  bossbar-enabled: true
+  prevent-gui-theft: true
 
+weapons:
+  ruby_blade:
+    enabled: true
+    name: "&c&lRuby Blade"
+    material: NETHERITE_SWORD
+    lore:
+      - "&7Forged from ancient ruby energy."
+      - "&eRight-Click &7for Dash + Shockwave."
+    ability:
+      type: SHOCKWAVE # SHOCKWAVE | DASH_SLASH | NOVA
+      enabled: true
+      damage: 8.0
+      range: 5.0
+      cooldown: 10
+      particle: FLAME
+      particle-count: 40
+      sound: ENTITY_ENDER_DRAGON_GROWL
+      sound-volume: 0.8
+      sound-pitch: 1.2
+    dash:
+      enabled: true
+      speed: 1.4
+      y-boost: 0.25
+      cooldown: 6
+      damage-on-hit: 5.0
+      hit-radius: 2.2
