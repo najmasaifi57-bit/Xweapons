@@ -11,12 +11,13 @@ settings:
 weapons:
   ruby_blade:
     enabled: true
+    custom-model-data: 1001
     name: "&c&lRuby Blade"
     material: NETHERITE_SWORD
     lore:
-      - "&7Forged from ancient ruby energy."
-      - "&dPress F &7for Dash + Shockwave."
-      - "&5Shift + F &7for Ruby Slam."
+- "&7Forged from ancient ruby energy."
+- "&dPress F &7for Dash + Shockwave."
+- "&5Shift + F &7for Ruby Slam."
     ability:
       type: SHOCKWAVE # SHOCKWAVE | NOVA | PULL | SLAM
       enabled: true
@@ -50,12 +51,13 @@ weapons:
 
   frost_scythe:
     enabled: true
+    custom-model-data: 1002
     name: "&b&lFrost Scythe"
     material: NETHERITE_SWORD
     lore:
-      - "&7Chills enemies on impact."
-      - "&dPress F &7for Frost Nova + Slide."
-      - "&5Shift + F &7for Frost Pull."
+- "&7Chills enemies on impact."
+- "&dPress F &7for Frost Nova + Slide."
+- "&5Shift + F &7for Frost Pull."
     ability:
       type: NOVA
       enabled: true
@@ -89,12 +91,13 @@ weapons:
 
   storm_axe:
     enabled: true
+    custom-model-data: 1003
     name: "&e&lStorm Axe"
     material: NETHERITE_AXE
     lore:
-      - "&7Calls thunderous force."
-      - "&dPress F &7for Falling Storm Axe."
-      - "&5Shift + F &7for Air Pull & Launch."
+- "&7Calls thunderous force."
+- "&dPress F &7for Falling Storm Axe."
+- "&5Shift + F &7for Air Pull & Launch."
     ability:
       type: AXE_DROP
       enabled: true
@@ -135,12 +138,13 @@ weapons:
 
   void_dagger:
     enabled: true
+    custom-model-data: 1004
     name: "&5&lVoid Dagger"
     material: NETHERITE_SWORD
     lore:
-      - "&7Fast shadow strike."
-      - "&dPress F &7for Blink Dash."
-      - "&5Shift + F &7for Void Shockwave."
+- "&7Fast shadow strike."
+- "&dPress F &7for Blink Dash."
+- "&5Shift + F &7for Void Shockwave."
     ability:
       type: PULL
       enabled: true
