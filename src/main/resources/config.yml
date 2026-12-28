@@ -2,6 +2,11 @@ settings:
   default-cooldown: 10
   bossbar-enabled: true
   prevent-gui-theft: true
+  messages:
+    no-permission: "&cNo permission."
+    reloaded: "&aXweapons config reloaded."
+    cooldown: "&cCooldown: &f%time%s"
+    claimed: "&aClaimed %weapon%."
 
 weapons:
   ruby_blade:
@@ -11,8 +16,9 @@ weapons:
     lore:
       - "&7Forged from ancient ruby energy."
       - "&eRight-Click &7for Dash + Shockwave."
+      - "&dShift+Right-Click &7for Ruby Slam."
     ability:
-      type: SHOCKWAVE # SHOCKWAVE | DASH_SLASH | NOVA
+      type: SHOCKWAVE # SHOCKWAVE | NOVA | PULL | SLAM
       enabled: true
       damage: 8.0
       range: 5.0
@@ -22,6 +28,18 @@ weapons:
       sound: ENTITY_ENDER_DRAGON_GROWL
       sound-volume: 0.8
       sound-pitch: 1.2
+    second-ability:
+      enabled: true
+      trigger: SHIFT_RIGHT_CLICK # SHIFT_RIGHT_CLICK | SWAP_HAND_F
+      type: SLAM
+      damage: 12.0
+      range: 6.5
+      cooldown: 16
+      particle: SOUL_FIRE_FLAME
+      particle-count: 55
+      sound: ENTITY_WARDEN_SONIC_BOOM
+      sound-volume: 1.0
+      sound-pitch: 1.0
     dash:
       enabled: true
       speed: 1.4
@@ -29,3 +47,120 @@ weapons:
       cooldown: 6
       damage-on-hit: 5.0
       hit-radius: 2.2
+
+  frost_scythe:
+    enabled: true
+    name: "&b&lFrost Scythe"
+    material: NETHERITE_HOE
+    lore:
+      - "&7Chills enemies on impact."
+      - "&eRight-Click &7for Frost Nova + Slide."
+      - "&dShift+Right-Click &7for Frost Pull."
+    ability:
+      type: NOVA
+      enabled: true
+      damage: 6.5
+      range: 6.0
+      cooldown: 12
+      particle: SNOWFLAKE
+      particle-count: 50
+      sound: BLOCK_GLASS_BREAK
+      sound-volume: 1.0
+      sound-pitch: 0.8
+    second-ability:
+      enabled: true
+      trigger: SHIFT_RIGHT_CLICK
+      type: PULL
+      damage: 9.5
+      range: 7.0
+      cooldown: 18
+      particle: SNOWFLAKE
+      particle-count: 65
+      sound: ENTITY_PLAYER_HURT_FREEZE
+      sound-volume: 1.0
+      sound-pitch: 0.9
+    dash:
+      enabled: true
+      speed: 1.2
+      y-boost: 0.15
+      cooldown: 8
+      damage-on-hit: 3.5
+      hit-radius: 2.5
+
+  storm_axe:
+    enabled: true
+    name: "&e&lStorm Axe"
+    material: NETHERITE_AXE
+    lore:
+      - "&7Calls thunderous force."
+      - "&eRight-Click &7for Leap + Slam."
+      - "&dShift+Right-Click &7for Thunder Nova."
+    ability:
+      type: SLAM
+      enabled: true
+      damage: 10.0
+      range: 4.5
+      cooldown: 14
+      particle: ELECTRIC_SPARK
+      particle-count: 45
+      sound: ENTITY_LIGHTNING_BOLT_THUNDER
+      sound-volume: 0.9
+      sound-pitch: 1.1
+    second-ability:
+      enabled: true
+      trigger: SHIFT_RIGHT_CLICK
+      type: NOVA
+      damage: 14.0
+      range: 6.0
+      cooldown: 20
+      particle: ELECTRIC_SPARK
+      particle-count: 70
+      sound: ENTITY_LIGHTNING_BOLT_IMPACT
+      sound-volume: 1.0
+      sound-pitch: 1.0
+    dash:
+      enabled: true
+      speed: 1.1
+      y-boost: 0.65
+      cooldown: 10
+      damage-on-hit: 6.0
+      hit-radius: 2.0
+
+  void_dagger:
+    enabled: true
+    name: "&5&lVoid Dagger"
+    material: IRON_SWORD
+    lore:
+      - "&7Fast shadow strike."
+      - "&eRight-Click &7for Blink Dash."
+      - "&dShift+Right-Click &7for Void Shockwave."
+    ability:
+      type: PULL
+      enabled: true
+      damage: 5.5
+      range: 7.0
+      cooldown: 7
+      particle: PORTAL
+      particle-count: 60
+      sound: ENTITY_ENDERMAN_TELEPORT
+      sound-volume: 1.0
+      sound-pitch: 1.3
+    second-ability:
+      enabled: true
+      trigger: SHIFT_RIGHT_CLICK
+      type: SHOCKWAVE
+      damage: 8.5
+      range: 5.5
+      cooldown: 12
+      particle: PORTAL
+      particle-count: 75
+      sound: ENTITY_ENDERMAN_SCREAM
+      sound-volume: 0.9
+      sound-pitch: 1.2
+    dash:
+      enabled: true
+      speed: 1.8
+      y-boost: 0.1
+      cooldown: 4
+      damage-on-hit: 4.0
+      hit-radius: 1.8
