@@ -1,1 +1,15 @@
+name: RubyWeapons
+version: 1.0.0
+main: com.xntr.rubyweapons.RubyWeaponsPlugin
+api-version: '1.21'
+author: XnTR_
 
+commands:
+  giveweapon:
+    description: Give a custom weapon
+    usage: /giveweapon <player> <ruby_blade>
+    permission: server.admin
+  xw:
+    description: Open custom weapons GUI
+    usage: /xw gui
+    permission: server.admin
