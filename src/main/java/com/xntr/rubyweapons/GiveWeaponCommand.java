@@ -11,6 +11,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
@@ -36,6 +37,7 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
                 "§7Forged from ancient ruby energy.",
                 "§eRight-Click §7to use ability."
         );
+        int cmd = 0;
 
         if (sec != null) {
             String matName = sec.getString("material", "NETHERITE_SWORD").toUpperCase();
@@ -46,6 +48,7 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
             }
 
             name = sec.getString("name", "&c&l" + id).replace('&', '§');
+            cmd = sec.getInt("custom-model-data", 0);
 
             List<String> rawLore = sec.getStringList("lore");
             if (!rawLore.isEmpty()) {
@@ -62,6 +65,13 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
         if (meta != null) {
             meta.setDisplayName(name);
             meta.setLore(lore);
+
+            if (cmd > 0) {
+                CustomModelDataComponent cmdComp = meta.getCustomModelDataComponent();
+                cmdComp.setFloats(List.of((float) cmd));
+                meta.setCustomModelDataComponent(cmdComp);
+            }
+
             NamespacedKey key = new NamespacedKey(plugin, "weapon_id");
             meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
             item.setItemMeta(meta);
