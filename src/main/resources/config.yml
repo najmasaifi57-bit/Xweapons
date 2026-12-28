@@ -15,8 +15,8 @@ weapons:
     material: NETHERITE_SWORD
     lore:
       - "&7Forged from ancient ruby energy."
-      - "&eRight-Click &7for Dash + Shockwave."
-      - "&dShift+Right-Click &7for Ruby Slam."
+      - "&dPress F &7for Dash + Shockwave."
+      - "&5Shift + F &7for Ruby Slam."
     ability:
       type: SHOCKWAVE # SHOCKWAVE | NOVA | PULL | SLAM
       enabled: true
@@ -30,7 +30,7 @@ weapons:
       sound-pitch: 1.2
     second-ability:
       enabled: true
-      trigger: SHIFT_RIGHT_CLICK # SHIFT_RIGHT_CLICK | SWAP_HAND_F
+      trigger: SHIFT_SWAP_HAND_F
       type: SLAM
       damage: 12.0
       range: 6.5
@@ -51,11 +51,11 @@ weapons:
   frost_scythe:
     enabled: true
     name: "&b&lFrost Scythe"
-    material: NETHERITE_HOE
+    material: NETHERITE_SWORD
     lore:
       - "&7Chills enemies on impact."
-      - "&eRight-Click &7for Frost Nova + Slide."
-      - "&dShift+Right-Click &7for Frost Pull."
+      - "&dPress F &7for Frost Nova + Slide."
+      - "&5Shift + F &7for Frost Pull."
     ability:
       type: NOVA
       enabled: true
@@ -69,7 +69,7 @@ weapons:
       sound-pitch: 0.8
     second-ability:
       enabled: true
-      trigger: SHIFT_RIGHT_CLICK
+      trigger: SHIFT_SWAP_HAND_F
       type: PULL
       damage: 9.5
       range: 7.0
@@ -93,47 +93,54 @@ weapons:
     material: NETHERITE_AXE
     lore:
       - "&7Calls thunderous force."
-      - "&eRight-Click &7for Leap + Slam."
-      - "&dShift+Right-Click &7for Thunder Nova."
+      - "&dPress F &7for Falling Storm Axe."
+      - "&5Shift + F &7for Air Pull & Launch."
     ability:
-      type: SLAM
+      type: AXE_DROP
       enabled: true
-      damage: 10.0
-      range: 4.5
+      damage: 6.0              # 6.0 = 3 hearts
+      range: 12.0              # Target dhundhne ki range
       cooldown: 14
+      drop-height: 8.0         # Hawa mein kitna upar se gire
+      drop-ticks: 16           # Kitne ticks mein neeche aaye (20 ticks = 1 sec)
+      custom-model-data: 0     # Resource pack ke liye (0 = disabled)
       particle: ELECTRIC_SPARK
-      particle-count: 45
+      particle-count: 55
       sound: ENTITY_LIGHTNING_BOLT_THUNDER
-      sound-volume: 0.9
-      sound-pitch: 1.1
+      sound-volume: 1.0
+      sound-pitch: 1.0
     second-ability:
       enabled: true
-      trigger: SHIFT_RIGHT_CLICK
-      type: NOVA
-      damage: 14.0
-      range: 6.0
+      trigger: SHIFT_SWAP_HAND_F
+      type: PULL_AND_LAUNCH
+      damage: 8.0              # Launch par kitna damage (8.0 = 4 hearts)
+      range: 8.0               # Kitne distance ke entities kheenchne hain
       cooldown: 20
+      pull-ticks: 25           # Kitni der hawa mein dhire-dhire paas aayein
+      pull-speed: 0.28         # Paas aane ki speed
+      launch-power: 2.2        # Aachanak kitna duur fekna hai
+      launch-y: 0.75           # Kitna upar udein
       particle: ELECTRIC_SPARK
       particle-count: 70
       sound: ENTITY_LIGHTNING_BOLT_IMPACT
       sound-volume: 1.0
       sound-pitch: 1.0
     dash:
-      enabled: true
+      enabled: false
       speed: 1.1
       y-boost: 0.65
       cooldown: 10
-      damage-on-hit: 6.0
+      damage-on-hit: 0.0
       hit-radius: 2.0
 
   void_dagger:
     enabled: true
     name: "&5&lVoid Dagger"
-    material: IRON_SWORD
+    material: NETHERITE_SWORD
     lore:
       - "&7Fast shadow strike."
-      - "&eRight-Click &7for Blink Dash."
-      - "&dShift+Right-Click &7for Void Shockwave."
+      - "&dPress F &7for Blink Dash."
+      - "&5Shift + F &7for Void Shockwave."
     ability:
       type: PULL
       enabled: true
@@ -147,7 +154,7 @@ weapons:
       sound-pitch: 1.3
     second-ability:
       enabled: true
-      trigger: SHIFT_RIGHT_CLICK
+      trigger: SHIFT_SWAP_HAND_F
       type: SHOCKWAVE
       damage: 8.5
       range: 5.5
