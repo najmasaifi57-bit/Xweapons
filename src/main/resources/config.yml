@@ -17,8 +17,21 @@ weapons:
     material: NETHERITE_SWORD
     lore:
       - "&7Forged from ancient ruby energy."
-      - "&c&l[F] CRIMSON SHOCKWAVE &8· &f6.0 DMG"
-      - "&4&l[SHIFT+F] RUBY SLAM &8· &f7.0 DMG"
+      - ""
+      - "&c&lPASSIVE · CRIMSON EDGE"
+      - "&820% chance &8· &f1.25x DMG &8+ Crimson FX"
+      - ""
+      - "&c&l[F] CRIMSON SHOCKWAVE"
+      - "&810s CD &8· &f6.0 True DMG &8· &f5.5m"
+      - "&7Crimson burst + airborne dash trail & slam."
+      - ""
+      - "&4&l[SHIFT+F] RUBY SLAM"
+      - "&816s CD &8· &f7.0 True DMG &8· &f6.5m"
+      - "&7Heavy knockback slam with soulfire."
+    passive:
+      enabled: true
+      chance-percent: 20.0
+      damage-multiplier: 1.25
     ability:
       type: RUBY_SHOCKWAVE
       enabled: true
@@ -64,31 +77,39 @@ weapons:
     name: "&b&lFrost Scythe"
     material: NETHERITE_SWORD
     lore:
-      - "&7Chills enemies on impact."
-      - "&b&l[F] FROST DOMAIN &8· &f4.0 DMG/s"
-      - "&3&l[SHIFT+F] GLACIAL DASH &8· &f5.5 DMG"
+      - "&7Chills enemies on every strike."
+      - ""
+      - "&b&lPASSIVE · PERMAFROST"
+      - "&825% chance &8· &f1.5x DMG &8+ Freeze Ticks"
+      - ""
+      - "&b&l[F] GLACIAL DASH"
+      - "&812s CD &8· &f5.5 True DMG &8· &fParticles Only"
+      - "&7Dash forward leaving snow/ice particle trail."
+      - ""
+      - "&3&l[SHIFT+F] FROST DOMAIN"
+      - "&814s CD &8· &f4.0 DMG/s &8· &f6.0m"
+      - "&7Temp ice/snow ground: Blindness V, Slowness V."
     passive:
       enabled: true
       chance-percent: 25.0
       damage-multiplier: 1.5
       freeze-ticks: 140
     ability:
-      type: FROST_DOMAIN
+      type: FROST_DASH
       enabled: true
+      damage: 5.5
+      knockback: 0.35
+      speed: 1.55
+      duration-ticks: 18
+      cooldown: 12
+    second-ability:
+      enabled: true
+      trigger: SHIFT_SWAP_HAND_F
+      type: FROST_DOMAIN
       range: 6.0
       damage-per-second: 4.0
       duration-seconds: 6
       cooldown: 14
-    second-ability:
-      enabled: true
-      trigger: SHIFT_SWAP_HAND_F
-      type: FROST_DASH
-      damage: 5.5
-      knockback: 0.35
-      speed: 1.5
-      duration-ticks: 18
-      trail-restore-seconds: 5
-      cooldown: 12
     dash:
       enabled: false
 
@@ -99,9 +120,24 @@ weapons:
     name: "&e&lStorm Axe"
     material: NETHERITE_AXE
     lore:
-      - "&7Calls thunderous force."
-      - "&e&l[F] FALLING STORM AXE &8· &f6.5 DMG"
-      - "&6&l[SHIFT+F] AIR PULL & LAUNCH &8· &f7.0 DMG"
+      - "&7Calls thunderous force on impact."
+      - ""
+      - "&e&lPASSIVE · ARC STRIKE"
+      - "&818% bolt chance &8· &f+2.0 True DMG &8· &f1.3x"
+      - ""
+      - "&e&l[F] FALLING STORM AXE"
+      - "&814s CD &8· &f6.5 True DMG &8· &f12.0m"
+      - "&7Natural angled axe drop + lightning impact."
+      - ""
+      - "&6&l[SHIFT+F] AIR PULL & LAUNCH"
+      - "&820s CD &8· &f7.0 True DMG &8· &f8.0m"
+      - "&7Pulls foes inward, then blasts them skyward."
+    passive:
+      enabled: true
+      chance-percent: 20.0
+      damage-multiplier: 1.3
+      lightning-chance-percent: 18.0
+      lightning-damage: 2.0
     ability:
       type: AXE_DROP
       enabled: true
@@ -145,9 +181,24 @@ weapons:
     name: "&5&lVoid Dagger"
     material: NETHERITE_SWORD
     lore:
-      - "&7Fast shadow strike."
-      - "&5&l[F] VOID PULSE &8· &f6.0 DMG (7m)"
-      - "&d&l[SHIFT+F] VOID RIFT SAVE &8· &f1.25♥"
+      - "&7Strikes from the shadows."
+      - ""
+      - "&5&lPASSIVE · SHADOW BACKSTAB"
+      - "&830% back-hit &8· &f1.4x DMG &8+ 1m Pull"
+      - "&7Void/black particles + sound on every hit."
+      - ""
+      - "&5&l[F] VOID PULSE"
+      - "&87s CD &8· &f6.0 True DMG &8· &f7.0m (No Aim)"
+      - "&7Hits all nearby enemies in radius."
+      - ""
+      - "&d&l[SHIFT+F] VOID RIFT SAVE"
+      - "&818s CD &8· &fVoid TP (Enemy Only) &8· &f1.25♥"
+      - "&7Saves lethal target at ~1.25 hearts & returns."
+    passive:
+      enabled: true
+      chance-percent: 30.0
+      damage-multiplier: 1.4
+      backstab-pull-blocks: 1.0
     ability:
       type: VOID_PULSE
       enabled: true
