@@ -40,7 +40,7 @@ weapons:
       knockback: 0.45
       range: 5.5
       cooldown: 10
-      particle-count: 140
+      particle-count: 180
       sound: ENTITY_GENERIC_EXPLODE
       sound-volume: 1.2
       sound-pitch: 0.75
@@ -104,6 +104,7 @@ weapons:
       knockback: 0.35
       speed: 1.55
       duration-ticks: 18
+      range: 6.0
       cooldown: 12
     second-ability:
       display-name: "&3Frost Domain"
@@ -198,8 +199,8 @@ weapons:
       - "&7Hits all nearby enemies in radius."
       - ""
       - "&d&l[SHIFT+F] VOID RIFT SAVE"
-      - "&818s CD &8· &fEnemy TP (0,-150,0) &8· &f1.25♥"
-      - "&7Saves lethal target at ~1.25 hearts & returns."
+      - "&818s CD &8· &fEnemy TP (0,-150,0) &8· &f2♥"
+      - "&7Saves lethal target at 2 hearts & returns."
     passive:
       enabled: true
       chance-percent: 30.0
@@ -219,8 +220,8 @@ weapons:
       trigger: SHIFT_SWAP_HAND_F
       type: VOID_RIFT_SAVE
       range: 12.0
-      save-health: 2.5
-      void-duration-ticks: 60
+      save-health: 4.0
+      void-duration-ticks: 80
       cooldown: 18
     dash:
       enabled: false
