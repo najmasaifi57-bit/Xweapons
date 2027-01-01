@@ -127,12 +127,13 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             String weapon = args[1].toLowerCase();
-            String path = "weapons." + weapon + "." + args[2];
+            String subPath = args[2];
+            String path = "weapons." + weapon + "." + subPath;
             if (!plugin.getConfig().contains(path)) {
                 sender.sendMessage("§cPath not found: " + path);
                 return true;
             }
-            Object parsed = parseValue(args[3]);
+            Object parsed = parseValue(subPath, args[3]);
             plugin.getConfig().set(path, parsed);
             plugin.saveConfig();
             sender.sendMessage("§aUpdated §f" + path + " §ato §e" + parsed);
@@ -143,7 +144,7 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    private Object parseValue(String raw) {
+    private Object parseValue(String path, String raw) {
         if (raw.equalsIgnoreCase("true") || raw.equalsIgnoreCase("false")) {
             return Boolean.parseBoolean(raw);
         }
@@ -151,6 +152,9 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
             if (raw.contains(".")) return Double.parseDouble(raw);
             return Integer.parseInt(raw);
         } catch (NumberFormatException ignored) {
+            if (path.equalsIgnoreCase("item-model") || path.endsWith(".item-model")) {
+                return raw.trim().toLowerCase();
+            }
             return raw.toUpperCase();
         }
     }
@@ -175,6 +179,7 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
         if (args.length == 3 && args[0].equalsIgnoreCase("set")) {
             List<String> paths = List.of(
                     "enabled",
+                    "item-model",
                     "ability.enabled",
                     "ability.type",
                     "ability.damage",
