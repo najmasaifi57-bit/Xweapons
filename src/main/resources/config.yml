@@ -17,12 +17,28 @@ weapons:
     material: NETHERITE_SWORD
     lore:
       - "&7Forged from ancient ruby energy."
-      - "&dPress F &7for Dash + Shockwave."
-      - "&5Shift + F &7for Ruby Slam."
+      - ""
+      - "&c&lCRIMSON SURGE"
+      - "&86s &8· &c[DASH]"
+      - "&7Launch forward with ruby dash and"
+      - "&7strike enemies along your path."
+      - "&8EFFECTS: &fDash + 5.0 DMG"
+      - ""
+      - "&c&lRUBY SHOCKWAVE"
+      - "&810s &8· &c[OFFHAND]"
+      - "&7Unleash a scorching flame shockwave"
+      - "&7across nearby targets."
+      - "&8EFFECTS: &f6.0 DMG · 5.0m (True)"
+      - ""
+      - "&4&lRUBY SLAM"
+      - "&816s &8· &4[OFFHAND + CROUCH]"
+      - "&7Crash down with soulfire force to"
+      - "&7detonate the ground around you."
+      - "&8EFFECTS: &f7.0 DMG · 6.5m (True)"
     ability:
-      type: SHOCKWAVE # SHOCKWAVE | NOVA | PULL | SLAM
+      type: SHOCKWAVE
       enabled: true
-      damage: 8.0
+      damage: 6.0
       range: 5.0
       cooldown: 10
       particle: FLAME
@@ -34,7 +50,7 @@ weapons:
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
       type: SLAM
-      damage: 12.0
+      damage: 7.0
       range: 6.5
       cooldown: 16
       particle: SOUL_FIRE_FLAME
@@ -58,12 +74,28 @@ weapons:
     material: NETHERITE_SWORD
     lore:
       - "&7Chills enemies on impact."
-      - "&dPress F &7for Frost Nova + Slide."
-      - "&5Shift + F &7for Frost Pull."
+      - ""
+      - "&b&lGLACIAL SLIDE"
+      - "&88s &8· &b[DASH]"
+      - "&7Glide across the battlefield and"
+      - "&7slice foes in your lane."
+      - "&8EFFECTS: &fDash + 5.0 DMG"
+      - ""
+      - "&b&lFROST NOVA"
+      - "&812s &8· &b[OFFHAND]"
+      - "&7Burst a freezing ring of snow that"
+      - "&7shatters nearby enemies."
+      - "&8EFFECTS: &f5.5 DMG · 6.0m (True)"
+      - ""
+      - "&3&lFROST PULL"
+      - "&818s &8· &3[OFFHAND + CROUCH]"
+      - "&7Drag distant targets inward into"
+      - "&7your scythe's lethal range."
+      - "&8EFFECTS: &f6.5 DMG · 7.0m (True)"
     ability:
       type: NOVA
       enabled: true
-      damage: 6.5
+      damage: 5.5
       range: 6.0
       cooldown: 12
       particle: SNOWFLAKE
@@ -75,7 +107,7 @@ weapons:
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
       type: PULL
-      damage: 9.5
+      damage: 6.5
       range: 7.0
       cooldown: 18
       particle: SNOWFLAKE
@@ -88,7 +120,7 @@ weapons:
       speed: 1.2
       y-boost: 0.15
       cooldown: 8
-      damage-on-hit: 3.5
+      damage-on-hit: 5.0
       hit-radius: 2.5
 
   storm_axe:
@@ -99,17 +131,27 @@ weapons:
     material: NETHERITE_AXE
     lore:
       - "&7Calls thunderous force."
-      - "&dPress F &7for Falling Storm Axe."
-      - "&5Shift + F &7for Air Pull & Launch."
+      - ""
+      - "&e&lFALLING STORM AXE"
+      - "&814s &8· &e[OFFHAND]"
+      - "&7Call down a storm axe from above"
+      - "&7onto your target with thunder."
+      - "&8EFFECTS: &f6.5 DMG · 12.0m (True)"
+      - ""
+      - "&6&lAIR PULL & LAUNCH"
+      - "&820s &8· &6[OFFHAND + CROUCH]"
+      - "&7Suspend nearby foes in mid-air,"
+      - "&7then blast them skyward."
+      - "&8EFFECTS: &f7.0 DMG · 8.0m (True)"
     ability:
       type: AXE_DROP
       enabled: true
-      damage: 6.0              # 6.0 = 3 hearts
-      range: 12.0              # Target dhundhne ki range
+      damage: 6.5
+      range: 12.0
       cooldown: 14
-      drop-height: 8.0         # Hawa mein kitna upar se gire
-      drop-ticks: 16           # Kitne ticks mein neeche aaye (20 ticks = 1 sec)
-      custom-model-data: 0     # Resource pack ke liye (0 = disabled)
+      drop-height: 8.0
+      drop-ticks: 4
+      custom-model-data: 0
       item-model: "minecraft:storm_axe"
       particle: ELECTRIC_SPARK
       particle-count: 55
@@ -120,13 +162,13 @@ weapons:
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
       type: PULL_AND_LAUNCH
-      damage: 8.0              # Launch par kitna damage (8.0 = 4 hearts)
-      range: 8.0               # Kitne distance ke entities kheenchne hain
+      damage: 7.0
+      range: 8.0
       cooldown: 20
-      pull-ticks: 25           # Kitni der hawa mein dhire-dhire paas aayein
-      pull-speed: 0.28         # Paas aane ki speed
-      launch-power: 2.2        # Aachanak kitna duur fekna hai
-      launch-y: 0.75           # Kitna upar udein
+      pull-ticks: 25
+      pull-speed: 0.28
+      launch-power: 2.2
+      launch-y: 0.75
       particle: ELECTRIC_SPARK
       particle-count: 70
       sound: ENTITY_LIGHTNING_BOLT_IMPACT
@@ -148,8 +190,24 @@ weapons:
     material: NETHERITE_SWORD
     lore:
       - "&7Fast shadow strike."
-      - "&dPress F &7for Blink Dash."
-      - "&5Shift + F &7for Void Shockwave."
+      - ""
+      - "&5&lBLINK DASH"
+      - "&84s &8· &5[DASH]"
+      - "&7Blink at extreme speed and cut"
+      - "&7through targets in your way."
+      - "&8EFFECTS: &fDash + 5.0 DMG"
+      - ""
+      - "&5&lVOID PULL"
+      - "&87s &8· &5[OFFHAND]"
+      - "&7Warp enemies straight toward you"
+      - "&7with shadow gravity."
+      - "&8EFFECTS: &f5.5 DMG · 7.0m (True)"
+      - ""
+      - "&d&lVOID SHOCKWAVE"
+      - "&812s &8· &d[OFFHAND + CROUCH]"
+      - "&7Release an abyssal pulse that"
+      - "&7ruptures everything around you."
+      - "&8EFFECTS: &f6.5 DMG · 5.5m (True)"
     ability:
       type: PULL
       enabled: true
@@ -165,7 +223,7 @@ weapons:
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
       type: SHOCKWAVE
-      damage: 8.5
+      damage: 6.5
       range: 5.5
       cooldown: 12
       particle: PORTAL
@@ -178,5 +236,5 @@ weapons:
       speed: 1.8
       y-boost: 0.1
       cooldown: 4
-      damage-on-hit: 4.0
+      damage-on-hit: 5.0
       hit-radius: 1.8
