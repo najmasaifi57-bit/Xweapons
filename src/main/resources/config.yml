@@ -12,6 +12,7 @@ weapons:
   ruby_blade:
     enabled: true
     custom-model-data: 1001
+    item-model: "minecraft:ruby_blade"
     name: "&c&lRuby Blade"
     material: NETHERITE_SWORD
     lore:
@@ -52,6 +53,7 @@ weapons:
   frost_scythe:
     enabled: true
     custom-model-data: 1002
+    item-model: "minecraft:frost_scythe"
     name: "&b&lFrost Scythe"
     material: NETHERITE_SWORD
     lore:
@@ -92,6 +94,7 @@ weapons:
   storm_axe:
     enabled: true
     custom-model-data: 1003
+    item-model: "minecraft:storm_axe"
     name: "&e&lStorm Axe"
     material: NETHERITE_AXE
     lore:
@@ -107,6 +110,7 @@ weapons:
       drop-height: 8.0         # Hawa mein kitna upar se gire
       drop-ticks: 16           # Kitne ticks mein neeche aaye (20 ticks = 1 sec)
       custom-model-data: 0     # Resource pack ke liye (0 = disabled)
+      item-model: "minecraft:storm_axe"
       particle: ELECTRIC_SPARK
       particle-count: 55
       sound: ENTITY_LIGHTNING_BOLT_THUNDER
@@ -139,6 +143,7 @@ weapons:
   void_dagger:
     enabled: true
     custom-model-data: 1004
+    item-model: "minecraft:void_dagger"
     name: "&5&lVoid Dagger"
     material: NETHERITE_SWORD
     lore:
