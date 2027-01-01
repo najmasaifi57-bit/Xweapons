@@ -15,6 +15,8 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -43,6 +45,30 @@ public class WeaponListener implements Listener {
         ItemMeta meta = item.getItemMeta();
         NamespacedKey key = new NamespacedKey(plugin, "weapon_id");
         return meta.getPersistentDataContainer().get(key, PersistentDataType.STRING);
+    }
+
+    /**
+     * Applies exact configured HP loss regardless of target armor/protection.
+     */
+    private void applyAbilityDamage(LivingEntity target, Player attacker, double damage) {
+        if (target == null || !target.isValid() || target.isDead()) return;
+
+        double clampedDamage = Math.max(0.0, damage);
+        double currentHealth = target.getHealth();
+        double newHealth = Math.max(0.0, currentHealth - clampedDamage);
+
+        target.setLastDamageCause(new EntityDamageByEntityEvent(
+                attacker,
+                target,
+                EntityDamageEvent.DamageCause.CUSTOM,
+                0.0
+        ));
+
+        if (newHealth <= 0.0) {
+            target.damage(currentHealth + 1000.0, attacker);
+        } else {
+            target.setHealth(newHealth);
+        }
     }
 
     @EventHandler
@@ -97,9 +123,10 @@ public class WeaponListener implements Listener {
         double range = sec.getDouble(path + ".range", 12.0);
         double damage = sec.getDouble(path + ".damage", 6.0);
         double dropHeight = sec.getDouble(path + ".drop-height", 8.0);
-        int dropTicks = Math.max(5, sec.getInt(path + ".drop-ticks", 16));
+        int dropTicks = Math.max(1, sec.getInt(path + ".drop-ticks", 16));
         int pCount = sec.getInt(path + ".particle-count", 55);
         int cmd = sec.getInt(path + ".custom-model-data", 0);
+        String itemModel = sec.getString(path + ".item-model", sec.getString("item-model", ""));
 
         LivingEntity target = null;
         double closest = range * range;
@@ -120,12 +147,17 @@ public class WeaponListener implements Listener {
         if (world == null) return;
 
         ItemStack axeItem = new ItemStack(Material.NETHERITE_AXE);
-        if (cmd > 0) {
-            ItemMeta meta = axeItem.getItemMeta();
-            if (meta != null) {
+        ItemMeta meta = axeItem.getItemMeta();
+        if (meta != null) {
+            if (itemModel != null && !itemModel.isBlank()) {
+                NamespacedKey modelKey = NamespacedKey.fromString(itemModel.toLowerCase());
+                if (modelKey != null) {
+                    meta.setItemModel(modelKey);
+                }
+            } else if (cmd > 0) {
                 meta.setCustomModelData(cmd);
-                axeItem.setItemMeta(meta);
             }
+            axeItem.setItemMeta(meta);
         }
 
         Location startLoc = impactLoc.clone().add(0, dropHeight, 0);
@@ -154,12 +186,12 @@ public class WeaponListener implements Listener {
                     world.playSound(hitLoc, sound, vol, pitch);
 
                     if (finalTarget != null && finalTarget.isValid()) {
-                        finalTarget.damage(damage, player);
+                        applyAbilityDamage(finalTarget, player, damage);
                     }
                     for (Entity e : world.getNearbyEntities(hitLoc, 2.5, 2.5, 2.5)) {
                         if (e instanceof LivingEntity living && !e.getUniqueId().equals(player.getUniqueId())
                                 && (finalTarget == null || !e.getUniqueId().equals(finalTarget.getUniqueId()))) {
-                            living.damage(damage, player);
+                            applyAbilityDamage(living, player, damage);
                         }
                     }
 
@@ -218,7 +250,7 @@ public class WeaponListener implements Listener {
                         if (away.lengthSquared() < 0.01) away = player.getLocation().getDirection();
                         away.normalize().multiply(launchPower).setY(launchY);
                         victim.setVelocity(away);
-                        victim.damage(damage, player);
+                        applyAbilityDamage(victim, player, damage);
                         victim.getWorld().spawnParticle(particle, victim.getLocation().add(0, 1, 0), 20, 0.4, 0.5, 0.4, 0.1);
                     }
                     cancel();
@@ -274,7 +306,7 @@ public class WeaponListener implements Listener {
             if (dashDmg > 0) {
                 for (Entity e : player.getNearbyEntities(hitRadius, hitRadius, hitRadius)) {
                     if (e instanceof LivingEntity living && !e.getUniqueId().equals(player.getUniqueId())) {
-                        living.damage(dashDmg, player);
+                        applyAbilityDamage(living, player, dashDmg);
                     }
                 }
             }
@@ -312,10 +344,9 @@ public class WeaponListener implements Listener {
                 spawnAbilityParticles(player, particle, type, range, pCount);
                 player.playSound(loc, sound, vol, pitch);
 
-                double mult = type.equals("NOVA") ? 1.35 : 1.0;
                 for (Entity entity : player.getNearbyEntities(range, range, range)) {
                     if (entity instanceof LivingEntity living && !entity.getUniqueId().equals(player.getUniqueId())) {
-                        living.damage(damage * mult, player);
+                        applyAbilityDamage(living, player, damage);
                         if (type.equals("PULL")) {
                             Vector pull = player.getLocation().toVector()
                                     .subtract(entity.getLocation().toVector())
