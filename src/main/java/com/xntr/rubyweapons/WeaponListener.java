@@ -47,9 +47,7 @@ public class WeaponListener implements Listener {
     private final RubyWeaponsPlugin plugin;
     private final CooldownManager cooldownManager;
 
-    // Tracks targets currently inside Void Dagger's Shift+F void-save window
     private final Set<UUID> voidProtectedTargets = new HashSet<>();
-    // Tracks active temporary frost blocks to safely restore on plugin disable
     private final Map<Location, BlockData> activeTempBlocks = new HashMap<>();
 
     public WeaponListener(RubyWeaponsPlugin plugin, CooldownManager cooldownManager) {
@@ -160,9 +158,9 @@ public class WeaponListener implements Listener {
             case "AXE_DROP" -> runAxeDrop(player, sec, path);
             case "PULL_AND_LAUNCH" -> runPullAndLaunch(player, sec, path);
             case "FROST_DOMAIN" -> runFrostDomain(player, sec, path);
-            case "FROST_DASH" -> runFrostDash(player, sec, path);
+            case "FROST_DASH" -> runFrostDashParticlesOnly(player, sec, path);
             case "VOID_PULSE" -> runVoidPulse(player, sec, path);
-            case "VOID_RIFT_SAVE" -> runVoidRiftSave(player, sec, path);
+            case "VOID_RIFT_SAVE" -> runVoidRiftSaveTargetOnly(player, sec, path);
             default -> runGenericAbility(player, sec, path, type, !shift);
         }
 
@@ -171,11 +169,102 @@ public class WeaponListener implements Listener {
         cooldownManager.startCooldown(player, cdSlot, cd, name + tag, bar);
     }
 
-    // --- RUBY BLADE: Heavy crimson particles + dash with airborne trail & landing impact ---
+    // --- PER-HIT FX & PASSIVES ---
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onWeaponHit(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player attacker)) return;
+        if (!(event.getEntity() instanceof LivingEntity target)) return;
+
+        String weaponId = getWeaponId(attacker.getInventory().getItemInMainHand());
+        if (weaponId == null) return;
+
+        ConfigurationSection weaponSec = plugin.getConfig().getConfigurationSection("weapons." + weaponId);
+        if (weaponSec == null) return;
+
+        World world = target.getWorld();
+        Location hitLoc = target.getLocation().add(0, 1.0, 0);
+
+        switch (weaponId) {
+            case "ruby_blade" -> {
+                Particle.DustOptions crimson = new Particle.DustOptions(Color.fromRGB(225, 25, 45), 1.4f);
+                world.spawnParticle(Particle.DUST, hitLoc, 22, 0.35, 0.45, 0.35, 0.04, crimson);
+                world.spawnParticle(Particle.CRIT, hitLoc, 10, 0.25, 0.3, 0.25, 0.12);
+                world.playSound(hitLoc, Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.9f, 1.15f);
+                world.playSound(hitLoc, Sound.BLOCK_FIRE_EXTINGUISH, 0.45f, 1.6f);
+            }
+            case "frost_scythe" -> {
+                Particle.DustOptions iceDust = new Particle.DustOptions(Color.fromRGB(120, 225, 255), 1.35f);
+                world.spawnParticle(Particle.SNOWFLAKE, hitLoc, 22, 0.4, 0.45, 0.4, 0.05);
+                world.spawnParticle(Particle.DUST, hitLoc, 14, 0.3, 0.35, 0.3, 0.02, iceDust);
+                world.playSound(hitLoc, Sound.BLOCK_GLASS_STEP, 1.0f, 1.35f);
+                world.playSound(hitLoc, Sound.ENTITY_PLAYER_HURT_FREEZE, 0.65f, 1.2f);
+            }
+            case "storm_axe" -> {
+                world.spawnParticle(Particle.ELECTRIC_SPARK, hitLoc, 26, 0.4, 0.5, 0.4, 0.12);
+                world.playSound(hitLoc, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.55f, 1.45f);
+                world.playSound(hitLoc, Sound.ITEM_AXE_SCRAPE, 0.9f, 0.85f);
+
+                ConfigurationSection passive = weaponSec.getConfigurationSection("passive");
+                double boltChance = passive != null ? passive.getDouble("lightning-chance-percent", 18.0) : 18.0;
+                if (Math.random() * 100.0 <= boltChance) {
+                    world.strikeLightningEffect(target.getLocation());
+                    world.playSound(target.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1.0f, 1.1f);
+                    double extraDmg = passive != null ? passive.getDouble("lightning-damage", 2.0) : 2.0;
+                    if (extraDmg > 0) {
+                        applyAbilityDamage(target, attacker, extraDmg, 0.0, false);
+                    }
+                }
+            }
+            case "void_dagger" -> {
+                Particle.DustOptions voidBlack = new Particle.DustOptions(Color.fromRGB(18, 10, 28), 1.5f);
+                world.spawnParticle(Particle.PORTAL, hitLoc, 24, 0.35, 0.45, 0.35, 0.25);
+                world.spawnParticle(Particle.REVERSE_PORTAL, hitLoc, 10, 0.25, 0.35, 0.25, 0.08);
+                world.spawnParticle(Particle.DUST, hitLoc, 18, 0.3, 0.4, 0.3, 0.02, voidBlack);
+                world.playSound(hitLoc, Sound.ENTITY_ENDERMAN_TELEPORT, 0.65f, 1.55f);
+            }
+            default -> { }
+        }
+
+        // Passive scaling & Void Dagger backstab 1-block pull
+        ConfigurationSection passive = weaponSec.getConfigurationSection("passive");
+        if (passive == null || !passive.getBoolean("enabled", false)) return;
+
+        double chance = passive.getDouble("chance-percent", 25.0);
+        if (Math.random() * 100.0 > chance) return;
+
+        double mult = passive.getDouble("damage-multiplier", 1.5);
+        event.setDamage(event.getDamage() * mult);
+
+        if (weaponId.equals("frost_scythe")) {
+            int freezeTicks = passive.getInt("freeze-ticks", 140);
+            target.setFreezeTicks(Math.max(target.getFreezeTicks(), freezeTicks));
+        } else if (weaponId.equals("void_dagger")) {
+            // Check if attacker is hitting from behind the target's back
+            Vector targetLook = target.getLocation().getDirection().setY(0).normalize();
+            Vector attackerToTarget = target.getLocation().toVector().subtract(attacker.getLocation().toVector()).setY(0);
+            if (attackerToTarget.lengthSquared() > 0.001) {
+                attackerToTarget.normalize();
+                double dot = targetLook.dot(attackerToTarget);
+                // dot > 0.35 means attacker is behind target's facing direction
+                if (dot > 0.35) {
+                    Vector towardAttacker = attacker.getLocation().toVector().subtract(target.getLocation().toVector()).setY(0);
+                    if (towardAttacker.lengthSquared() > 0.001) {
+                        double pullDist = passive.getDouble("backstab-pull-blocks", 1.0);
+                        Location pullDest = target.getLocation().add(towardAttacker.normalize().multiply(pullDist));
+                        target.teleport(pullDest);
+                        world.spawnParticle(Particle.PORTAL, pullDest.clone().add(0, 1, 0), 25, 0.3, 0.4, 0.3, 0.15);
+                        world.playSound(pullDest, Sound.ENTITY_ENDERMAN_TELEPORT, 0.85f, 1.8f);
+                    }
+                }
+            }
+        }
+    }
+
+    // --- RUBY BLADE ---
     private void runRubyShockwave(Player player, ConfigurationSection sec, String path) {
         double range = sec.getDouble(path + ".range", 5.5);
         double damage = sec.getDouble(path + ".damage", 6.0);
-        double knockback = sec.getDouble(path + ".knockback", 0.4);
+        double knockback = sec.getDouble(path + ".knockback", 0.45);
         int count = sec.getInt(path + ".particle-count", 140);
 
         Location center = player.getLocation().add(0, 1.0, 0);
@@ -250,7 +339,6 @@ public class WeaponListener implements Listener {
                 boolean airborne = !player.isOnGround();
                 if (airborne) wasAirborne = true;
 
-                // Line of particles directly under feet while airborne
                 if (airborne) {
                     Vector back = player.getLocation().getDirection().clone().setY(0).normalize().multiply(-0.45);
                     for (int i = 0; i < 4; i++) {
@@ -286,7 +374,7 @@ public class WeaponListener implements Listener {
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
-    // --- STORM AXE: Natural angled drop + enhanced pull & launch audio/particles ---
+    // --- STORM AXE ---
     private void runAxeDrop(Player player, ConfigurationSection sec, String path) {
         double range = sec.getDouble(path + ".range", 12.0);
         double damage = sec.getDouble(path + ".damage", 6.5);
@@ -329,7 +417,6 @@ public class WeaponListener implements Listener {
         float vol = (float) sec.getDouble(path + ".sound-volume", 1.1);
         float pitch = (float) sec.getDouble(path + ".sound-pitch", 1.0);
 
-        // Telegraph rumble before drop
         world.playSound(impactLoc, Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 0.8f, 0.7f);
 
         Location startLoc = impactLoc.clone().add(0, dropHeight, 0);
@@ -368,7 +455,6 @@ public class WeaponListener implements Listener {
                 }
 
                 tick++;
-                // Ease-in gravity curve for natural falling feel
                 double t = (double) tick / dropTicks;
                 double eased = t * t;
                 Location targetNow = (finalTarget != null && finalTarget.isValid()) ? finalTarget.getLocation() : impactLoc;
@@ -464,10 +550,60 @@ public class WeaponListener implements Listener {
         }.runTaskTimer(plugin, 0L, 1L);
     }
 
-    // --- FROST SCYTHE: Swapped F (Domain) & Shift+F (Glacial Dash) ---
+    // --- FROST SCYTHE: F = Particles-only Frost Dash, Shift+F = Frost Domain ---
+    private void runFrostDashParticlesOnly(Player player, ConfigurationSection sec, String path) {
+        double speed = sec.getDouble(path + ".speed", 1.55);
+        double kb = sec.getDouble(path + ".knockback", 0.35);
+        double damage = sec.getDouble(path + ".damage", 5.5);
+        int durationTicks = sec.getInt(path + ".duration-ticks", 18);
+
+        Vector dir = player.getLocation().getDirection().clone().setY(0.18).normalize().multiply(speed);
+        player.setVelocity(dir);
+        player.playSound(player.getLocation(), Sound.BLOCK_SNOW_STEP, 1.3f, 0.95f);
+        player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 0.9f, 1.25f);
+
+        Set<UUID> clipped = new HashSet<>();
+        Particle.DustOptions frostTrail = new Particle.DustOptions(Color.fromRGB(140, 235, 255), 1.5f);
+
+        new BukkitRunnable() {
+            int tick = 0;
+
+            @Override
+            public void run() {
+                if (!player.isOnline() || tick >= durationTicks) {
+                    cancel();
+                    return;
+                }
+
+                World world = player.getWorld();
+                Location loc = player.getLocation();
+                Vector back = loc.getDirection().clone().setY(0).normalize().multiply(-0.55);
+
+                for (int i = 0; i < 4; i++) {
+                    Location pt = loc.clone().add(back.clone().multiply(i * 0.65)).add(0, 0.4, 0);
+                    world.spawnParticle(Particle.SNOWFLAKE, pt, 8, 0.25, 0.25, 0.25, 0.03);
+                    world.spawnParticle(Particle.DUST, pt, 6, 0.2, 0.15, 0.2, 0.0, frostTrail);
+                }
+                world.spawnParticle(Particle.CLOUD, loc.clone().add(0, 0.3, 0), 6, 0.25, 0.1, 0.25, 0.02);
+
+                if (tick % 4 == 0) {
+                    world.playSound(loc, Sound.BLOCK_GLASS_STEP, 0.7f, 1.5f);
+                }
+
+                for (Entity e : world.getNearbyEntities(loc, 2.2, 2.0, 2.2)) {
+                    if (e instanceof LivingEntity living && !e.getUniqueId().equals(player.getUniqueId())
+                            && clipped.add(living.getUniqueId())) {
+                        applyAbilityDamage(living, player, damage, kb, true);
+                    }
+                }
+                tick++;
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
+    }
+
     private void runFrostDomain(Player player, ConfigurationSection sec, String path) {
         double radius = sec.getDouble(path + ".range", 6.0);
-        double dps = sec.getDouble(path + ".damage-per-second", 4.0); // ~2 hearts/sec
+        double dps = sec.getDouble(path + ".damage-per-second", 4.0);
         int durationSec = sec.getInt(path + ".duration-seconds", 6);
         World world = player.getWorld();
         Location origin = player.getLocation();
@@ -532,7 +668,6 @@ public class WeaponListener implements Listener {
                             if (onFrost) {
                                 living.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 40, 4, true, false));
                                 living.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 4, true, false));
-                                // Powdered-snow screen frost overlay
                                 living.setFreezeTicks(Math.max(living.getFreezeTicks(), living.getMaxFreezeTicks()));
                                 applyAbilityDamage(living, player, dps, 0.0, false);
                             }
@@ -544,90 +679,7 @@ public class WeaponListener implements Listener {
         }.runTaskTimer(plugin, 0L, 5L);
     }
 
-    private void runFrostDash(Player player, ConfigurationSection sec, String path) {
-        double speed = sec.getDouble(path + ".speed", 1.5);
-        double kb = sec.getDouble(path + ".knockback", 0.35);
-        double damage = sec.getDouble(path + ".damage", 5.5);
-        int durationTicks = sec.getInt(path + ".duration-ticks", 18);
-        int restoreSec = sec.getInt(path + ".trail-restore-seconds", 5);
-
-        Vector dir = player.getLocation().getDirection().clone().setY(0.18).normalize().multiply(speed);
-        player.setVelocity(dir);
-        player.playSound(player.getLocation(), Sound.BLOCK_SNOW_STEP, 1.3f, 0.9f);
-
-        Map<Location, BlockData> trailBlocks = new HashMap<>();
-        Set<UUID> clipped = new HashSet<>();
-
-        new BukkitRunnable() {
-            int tick = 0;
-
-            @Override
-            public void run() {
-                if (!player.isOnline() || tick >= durationTicks) {
-                    plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                        for (Map.Entry<Location, BlockData> e : trailBlocks.entrySet()) {
-                            e.getKey().getBlock().setBlockData(e.getValue(), false);
-                            activeTempBlocks.remove(e.getKey());
-                        }
-                    }, restoreSec * 20L);
-                    cancel();
-                    return;
-                }
-
-                World world = player.getWorld();
-                Location loc = player.getLocation();
-                world.spawnParticle(Particle.SNOWFLAKE, loc.clone().add(0, 0.8, 0), 22, 0.5, 0.4, 0.5, 0.04);
-
-                Block below = loc.clone().add(0, -1, 0).getBlock();
-                if (below.getType().isSolid() && below.getType() != Material.BEDROCK && !activeTempBlocks.containsKey(below.getLocation())) {
-                    trailBlocks.put(below.getLocation(), below.getBlockData().clone());
-                    activeTempBlocks.put(below.getLocation(), below.getBlockData().clone());
-                    below.setType(Material.ICE, false);
-                }
-                Block feet = loc.getBlock();
-                if (feet.getType().isAir() && !activeTempBlocks.containsKey(feet.getLocation())) {
-                    trailBlocks.put(feet.getLocation(), feet.getBlockData().clone());
-                    activeTempBlocks.put(feet.getLocation(), feet.getBlockData().clone());
-                    feet.setType(Material.SNOW, false);
-                }
-
-                for (Entity e : world.getNearbyEntities(loc, 2.2, 2.0, 2.2)) {
-                    if (e instanceof LivingEntity living && !e.getUniqueId().equals(player.getUniqueId())
-                            && clipped.add(living.getUniqueId())) {
-                        applyAbilityDamage(living, player, damage, kb, true);
-                    }
-                }
-                tick++;
-            }
-        }.runTaskTimer(plugin, 0L, 1L);
-    }
-
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onPassiveHit(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Player attacker)) return;
-        if (!(event.getEntity() instanceof LivingEntity target)) return;
-
-        String weaponId = getWeaponId(attacker.getInventory().getItemInMainHand());
-        if (weaponId == null) return;
-
-        ConfigurationSection passive = plugin.getConfig().getConfigurationSection("weapons." + weaponId + ".passive");
-        if (passive == null || !passive.getBoolean("enabled", false)) return;
-
-        double chance = passive.getDouble("chance-percent", 20.0);
-        if (Math.random() * 100.0 > chance) return;
-
-        double mult = passive.getDouble("damage-multiplier", 1.5);
-        event.setDamage(event.getDamage() * mult);
-
-        if (weaponId.equals("frost_scythe")) {
-            int freezeTicks = passive.getInt("freeze-ticks", 140);
-            target.setFreezeTicks(Math.max(target.getFreezeTicks(), freezeTicks));
-            target.getWorld().spawnParticle(Particle.SNOWFLAKE, target.getLocation().add(0, 1, 0), 25, 0.4, 0.5, 0.4, 0.05);
-            target.getWorld().playSound(target.getLocation(), Sound.ENTITY_PLAYER_HURT_FREEZE, 0.9f, 1.1f);
-        }
-    }
-
-    // --- VOID DAGGER: No-aim AoE pulse + Shift+F void-teleport with lethal save ---
+    // --- VOID DAGGER: Only target teleports into void; user stays behind ---
     private void runVoidPulse(Player player, ConfigurationSection sec, String path) {
         double radius = sec.getDouble(path + ".range", 7.0);
         double damage = sec.getDouble(path + ".damage", 6.0);
@@ -646,9 +698,9 @@ public class WeaponListener implements Listener {
         }
     }
 
-    private void runVoidRiftSave(Player player, ConfigurationSection sec, String path) {
+    private void runVoidRiftSaveTargetOnly(Player player, ConfigurationSection sec, String path) {
         double range = sec.getDouble(path + ".range", 12.0);
-        double saveHp = sec.getDouble(path + ".save-health", 2.5); // ~1.25 hearts
+        double saveHp = sec.getDouble(path + ".save-health", 2.5);
         int durationTicks = sec.getInt(path + ".void-duration-ticks", 60);
 
         RayTraceResult ray = player.getWorld().rayTraceEntities(
@@ -659,19 +711,20 @@ public class WeaponListener implements Listener {
                 entity -> entity instanceof LivingEntity && !entity.getUniqueId().equals(player.getUniqueId())
         );
         if (ray == null || !(ray.getHitEntity() instanceof LivingEntity target)) {
-            player.sendMessage("§5Look at an enemy or entity to pull into the void.");
+            player.sendMessage("§5Look at an enemy or entity to send into the void.");
             return;
         }
 
-        Location prevPlayerLoc = player.getLocation().clone();
+        World world = target.getWorld();
         Location prevTargetLoc = target.getLocation().clone();
-        Location voidLoc = new Location(player.getWorld(), prevTargetLoc.getX(), -52.0, prevTargetLoc.getZ());
+        // Safe void Y inside world bounds so target actually lands in void space
+        double voidY = world.getMinHeight() + 6.0;
+        Location voidLoc = new Location(world, prevTargetLoc.getX(), voidY, prevTargetLoc.getZ());
 
         voidProtectedTargets.add(target.getUniqueId());
-        player.teleport(voidLoc);
-        target.teleport(voidLoc.clone().add(player.getLocation().getDirection().normalize().multiply(2.0)));
-        player.playSound(voidLoc, Sound.ENTITY_ENDERMAN_SCREAM, 1.1f, 0.6f);
-        player.getWorld().spawnParticle(Particle.PORTAL, voidLoc.clone().add(0, 1, 0), 90, 1.2, 1.0, 1.2, 0.2);
+        target.teleport(voidLoc);
+        world.playSound(prevTargetLoc, Sound.ENTITY_ENDERMAN_SCREAM, 1.1f, 0.65f);
+        world.spawnParticle(Particle.PORTAL, prevTargetLoc.clone().add(0, 1, 0), 90, 1.0, 1.0, 1.0, 0.2);
 
         new BukkitRunnable() {
             int tick = 0;
@@ -680,28 +733,25 @@ public class WeaponListener implements Listener {
             public void run() {
                 boolean finished = tick >= durationTicks || !target.isValid() || target.isDead();
                 if (finished) {
-                    if (player.isOnline()) {
-                        player.teleport(prevPlayerLoc);
-                        player.playSound(prevPlayerLoc, Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.2f);
-                    }
                     if (target.isValid() && !target.isDead()) {
                         target.teleport(prevTargetLoc);
                         target.setFallDistance(0f);
-                        if (target.getHealth() <= 0.5) {
+                        if (target.getHealth() <= saveHp) {
                             target.setHealth(Math.min(target.getMaxHealth(), saveHp));
                         }
+                        world.playSound(prevTargetLoc, Sound.ENTITY_ENDERMAN_TELEPORT, 1.1f, 1.25f);
                     }
                     voidProtectedTargets.remove(target.getUniqueId());
                     cancel();
                     return;
                 }
 
-                // Prevent death inside the void; return to ~1-1.5 hearts
+                // Keep target alive at saveHp and pull back early if near lethal
                 if (target.getHealth() <= saveHp) {
                     target.setHealth(Math.min(target.getMaxHealth(), saveHp));
-                    if (player.isOnline()) player.teleport(prevPlayerLoc);
                     target.teleport(prevTargetLoc);
                     target.setFallDistance(0f);
+                    world.playSound(prevTargetLoc, Sound.ENTITY_ENDERMAN_TELEPORT, 1.2f, 1.4f);
                     voidProtectedTargets.remove(target.getUniqueId());
                     cancel();
                     return;
