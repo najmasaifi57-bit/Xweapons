@@ -38,6 +38,7 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
                 "§eRight-Click §7to use ability."
         );
         int cmd = 0;
+        String itemModelStr = null;
 
         if (sec != null) {
             String matName = sec.getString("material", "NETHERITE_SWORD").toUpperCase();
@@ -49,6 +50,7 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
 
             name = sec.getString("name", "&c&l" + id).replace('&', '§');
             cmd = sec.getInt("custom-model-data", 0);
+            itemModelStr = sec.getString("item-model", null);
 
             List<String> rawLore = sec.getStringList("lore");
             if (!rawLore.isEmpty()) {
@@ -65,6 +67,13 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
         if (meta != null) {
             meta.setDisplayName(name);
             meta.setLore(lore);
+
+            if (itemModelStr != null && !itemModelStr.isBlank()) {
+                NamespacedKey modelKey = NamespacedKey.fromString(itemModelStr.trim().toLowerCase());
+                if (modelKey != null) {
+                    meta.setItemModel(modelKey);
+                }
+            }
 
             if (cmd > 0) {
                 CustomModelDataComponent cmdComp = meta.getCustomModelDataComponent();
