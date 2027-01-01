@@ -58,9 +58,7 @@ public class WeaponListener implements Listener {
     public void restoreAllTempBlocks() {
         for (Map.Entry<Location, BlockData> entry : activeTempBlocks.entrySet()) {
             Block b = entry.getKey().getBlock();
-            if (b.getType() != Material.AIR) {
-                b.setBlockData(entry.getValue(), false);
-            }
+            b.setBlockData(entry.getValue(), false);
         }
         activeTempBlocks.clear();
     }
@@ -70,6 +68,12 @@ public class WeaponListener implements Listener {
         ItemMeta meta = item.getItemMeta();
         NamespacedKey key = new NamespacedKey(plugin, "weapon_id");
         return meta.getPersistentDataContainer().get(key, PersistentDataType.STRING);
+    }
+
+    private String resolveAttackerWeaponId(Player attacker) {
+        String id = getWeaponId(attacker.getInventory().getItemInMainHand());
+        if (id == null) id = getWeaponId(attacker.getInventory().getItemInOffHand());
+        return id;
     }
 
     private Particle parseParticle(String name, Particle fallback) {
@@ -122,6 +126,37 @@ public class WeaponListener implements Listener {
         }
     }
 
+    private void spawnSlashCross(World world, Location center, Vector forward, Particle.DustOptions dust, Particle extra, boolean crossX) {
+        Vector right = forward.clone().crossProduct(new Vector(0, 1, 0));
+        if (right.lengthSquared() < 0.001) right = new Vector(1, 0, 0);
+        right.normalize();
+        Vector up = new Vector(0, 1, 0);
+
+        int steps = 9;
+        double halfLen = 1.15;
+
+        // Slash 1: '/'
+        for (int i = -steps; i <= steps; i++) {
+            double t = (double) i / steps;
+            Vector offset = right.clone().multiply(t * halfLen).add(up.clone().multiply(t * halfLen));
+            Location pt = center.clone().add(offset);
+            world.spawnParticle(Particle.DUST, pt, 2, 0.02, 0.02, 0.02, 0.0, dust);
+            if (extra != null && Math.abs(i) % 3 == 0) {
+                world.spawnParticle(extra, pt, 1, 0.02, 0.02, 0.02, 0.01);
+            }
+        }
+
+        // Slash 2: '\' (makes 'X' when crossX is true)
+        if (crossX) {
+            for (int i = -steps; i <= steps; i++) {
+                double t = (double) i / steps;
+                Vector offset = right.clone().multiply(t * halfLen).add(up.clone().multiply(-t * halfLen));
+                Location pt = center.clone().add(offset);
+                world.spawnParticle(Particle.DUST, pt, 2, 0.02, 0.02, 0.02, 0.0, dust);
+            }
+        }
+    }
+
     @EventHandler
     public void onSwapHand(PlayerSwapHandItemsEvent event) {
         Player player = event.getPlayer();
@@ -164,48 +199,51 @@ public class WeaponListener implements Listener {
             default -> runGenericAbility(player, sec, path, type, !shift);
         }
 
-        String name = sec.getString("name", weaponId).replace('&', '§');
-        String tag = shift ? " §d(Ability 2)" : "";
-        cooldownManager.startCooldown(player, cdSlot, cd, name + tag, bar);
+        String weaponName = sec.getString("name", weaponId).replace('&', '§');
+        String abilityName = sec.getString(path + ".display-name", type.replace('_', ' ')).replace('&', '§');
+        String bossLabel = weaponName + " §7- §f" + abilityName;
+        cooldownManager.startCooldown(player, cdSlot, cd, bossLabel, bar);
     }
 
-    // --- PER-HIT FX & PASSIVES ---
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    // --- PER-HIT SLASH FX + PASSIVES FOR ALL 4 WEAPONS ---
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = false)
     public void onWeaponHit(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player attacker)) return;
         if (!(event.getEntity() instanceof LivingEntity target)) return;
 
-        String weaponId = getWeaponId(attacker.getInventory().getItemInMainHand());
+        String weaponId = resolveAttackerWeaponId(attacker);
         if (weaponId == null) return;
 
         ConfigurationSection weaponSec = plugin.getConfig().getConfigurationSection("weapons." + weaponId);
         if (weaponSec == null) return;
 
         World world = target.getWorld();
-        Location hitLoc = target.getLocation().add(0, 1.0, 0);
+        Location hitLoc = target.getLocation().add(0, 1.15, 0);
+        Vector forward = attacker.getLocation().getDirection().setY(0);
+        if (forward.lengthSquared() < 0.001) forward = new Vector(0, 0, 1);
+        forward.normalize();
 
         switch (weaponId) {
             case "ruby_blade" -> {
-                Particle.DustOptions crimson = new Particle.DustOptions(Color.fromRGB(225, 25, 45), 1.4f);
-                world.spawnParticle(Particle.DUST, hitLoc, 22, 0.35, 0.45, 0.35, 0.04, crimson);
-                world.spawnParticle(Particle.CRIT, hitLoc, 10, 0.25, 0.3, 0.25, 0.12);
-                world.playSound(hitLoc, Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.9f, 1.15f);
-                world.playSound(hitLoc, Sound.BLOCK_FIRE_EXTINGUISH, 0.45f, 1.6f);
+                Particle.DustOptions crimson = new Particle.DustOptions(Color.fromRGB(235, 20, 40), 1.6f);
+                spawnSlashCross(world, hitLoc, forward, crimson, Particle.FLAME, true);
+                world.playSound(hitLoc, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1.0f, 1.1f);
+                world.playSound(hitLoc, Sound.ENTITY_BLAZE_HURT, 0.55f, 1.35f);
             }
             case "frost_scythe" -> {
-                Particle.DustOptions iceDust = new Particle.DustOptions(Color.fromRGB(120, 225, 255), 1.35f);
-                world.spawnParticle(Particle.SNOWFLAKE, hitLoc, 22, 0.4, 0.45, 0.4, 0.05);
-                world.spawnParticle(Particle.DUST, hitLoc, 14, 0.3, 0.35, 0.3, 0.02, iceDust);
-                world.playSound(hitLoc, Sound.BLOCK_GLASS_STEP, 1.0f, 1.35f);
-                world.playSound(hitLoc, Sound.ENTITY_PLAYER_HURT_FREEZE, 0.65f, 1.2f);
+                Particle.DustOptions ice = new Particle.DustOptions(Color.fromRGB(120, 230, 255), 1.55f);
+                spawnSlashCross(world, hitLoc, forward, ice, Particle.SNOWFLAKE, true);
+                world.playSound(hitLoc, Sound.BLOCK_GLASS_BREAK, 0.65f, 1.45f);
+                world.playSound(hitLoc, Sound.ENTITY_PLAYER_HURT_FREEZE, 0.75f, 1.2f);
             }
             case "storm_axe" -> {
-                world.spawnParticle(Particle.ELECTRIC_SPARK, hitLoc, 26, 0.4, 0.5, 0.4, 0.12);
-                world.playSound(hitLoc, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.55f, 1.45f);
-                world.playSound(hitLoc, Sound.ITEM_AXE_SCRAPE, 0.9f, 0.85f);
+                Particle.DustOptions volt = new Particle.DustOptions(Color.fromRGB(255, 225, 50), 1.55f);
+                spawnSlashCross(world, hitLoc, forward, volt, Particle.ELECTRIC_SPARK, true);
+                world.playSound(hitLoc, Sound.ENTITY_LIGHTNING_BOLT_IMPACT, 0.65f, 1.4f);
+                world.playSound(hitLoc, Sound.ITEM_AXE_SCRAPE, 0.95f, 0.85f);
 
                 ConfigurationSection passive = weaponSec.getConfigurationSection("passive");
-                double boltChance = passive != null ? passive.getDouble("lightning-chance-percent", 18.0) : 18.0;
+                double boltChance = passive != null ? passive.getDouble("lightning-chance-percent", 22.0) : 22.0;
                 if (Math.random() * 100.0 <= boltChance) {
                     world.strikeLightningEffect(target.getLocation());
                     world.playSound(target.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 1.0f, 1.1f);
@@ -216,18 +254,16 @@ public class WeaponListener implements Listener {
                 }
             }
             case "void_dagger" -> {
-                Particle.DustOptions voidBlack = new Particle.DustOptions(Color.fromRGB(18, 10, 28), 1.5f);
-                world.spawnParticle(Particle.PORTAL, hitLoc, 24, 0.35, 0.45, 0.35, 0.25);
-                world.spawnParticle(Particle.REVERSE_PORTAL, hitLoc, 10, 0.25, 0.35, 0.25, 0.08);
-                world.spawnParticle(Particle.DUST, hitLoc, 18, 0.3, 0.4, 0.3, 0.02, voidBlack);
-                world.playSound(hitLoc, Sound.ENTITY_ENDERMAN_TELEPORT, 0.65f, 1.55f);
+                Particle.DustOptions voidBlack = new Particle.DustOptions(Color.fromRGB(22, 8, 36), 1.7f);
+                spawnSlashCross(world, hitLoc, forward, voidBlack, Particle.PORTAL, true);
+                world.playSound(hitLoc, Sound.ENTITY_ENDERMAN_TELEPORT, 0.75f, 1.55f);
+                world.playSound(hitLoc, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.8f, 0.75f);
             }
             default -> { }
         }
 
-        // Passive scaling & Void Dagger backstab 1-block pull
         ConfigurationSection passive = weaponSec.getConfigurationSection("passive");
-        if (passive == null || !passive.getBoolean("enabled", false)) return;
+        if (passive == null || !passive.getBoolean("enabled", true)) return;
 
         double chance = passive.getDouble("chance-percent", 25.0);
         if (Math.random() * 100.0 > chance) return;
@@ -239,14 +275,11 @@ public class WeaponListener implements Listener {
             int freezeTicks = passive.getInt("freeze-ticks", 140);
             target.setFreezeTicks(Math.max(target.getFreezeTicks(), freezeTicks));
         } else if (weaponId.equals("void_dagger")) {
-            // Check if attacker is hitting from behind the target's back
             Vector targetLook = target.getLocation().getDirection().setY(0).normalize();
             Vector attackerToTarget = target.getLocation().toVector().subtract(attacker.getLocation().toVector()).setY(0);
             if (attackerToTarget.lengthSquared() > 0.001) {
                 attackerToTarget.normalize();
-                double dot = targetLook.dot(attackerToTarget);
-                // dot > 0.35 means attacker is behind target's facing direction
-                if (dot > 0.35) {
+                if (targetLook.dot(attackerToTarget) > 0.25) {
                     Vector towardAttacker = attacker.getLocation().toVector().subtract(target.getLocation().toVector()).setY(0);
                     if (towardAttacker.lengthSquared() > 0.001) {
                         double pullDist = passive.getDouble("backstab-pull-blocks", 1.0);
@@ -257,6 +290,9 @@ public class WeaponListener implements Listener {
                     }
                 }
             }
+        } else if (weaponId.equals("ruby_blade")) {
+            target.setFireTicks(Math.max(target.getFireTicks(), 40));
+            world.spawnParticle(Particle.FLAME, hitLoc, 16, 0.3, 0.3, 0.3, 0.05);
         }
     }
 
@@ -550,7 +586,7 @@ public class WeaponListener implements Listener {
         }.runTaskTimer(plugin, 0L, 1L);
     }
 
-    // --- FROST SCYTHE: F = Particles-only Frost Dash, Shift+F = Frost Domain ---
+    // --- FROST SCYTHE: F = Particles-only Frost Dash (NO blocks), Shift+F = Frost Domain (visible ice + sparse snow) ---
     private void runFrostDashParticlesOnly(Player player, ConfigurationSection sec, String path) {
         double speed = sec.getDouble(path + ".speed", 1.55);
         double kb = sec.getDouble(path + ".knockback", 0.35);
@@ -625,13 +661,16 @@ public class WeaponListener implements Listener {
                         activeTempBlocks.put(gLoc, ground.getBlockData().clone());
                         ground.setType(Material.PACKED_ICE, false);
                     }
-                    Block above = ground.getRelative(0, 1, 0);
-                    if (above.getType().isAir()) {
-                        Location aLoc = above.getLocation();
-                        if (!activeTempBlocks.containsKey(aLoc)) {
-                            saved.put(aLoc, above.getBlockData().clone());
-                            activeTempBlocks.put(aLoc, above.getBlockData().clone());
-                            above.setType(Material.SNOW, false);
+                    // Sparse snow so ice blocks remain clearly visible
+                    if ((Math.abs(dx) + Math.abs(dz)) % 3 == 0) {
+                        Block above = ground.getRelative(0, 1, 0);
+                        if (above.getType().isAir()) {
+                            Location aLoc = above.getLocation();
+                            if (!activeTempBlocks.containsKey(aLoc)) {
+                                saved.put(aLoc, above.getBlockData().clone());
+                                activeTempBlocks.put(aLoc, above.getBlockData().clone());
+                                above.setType(Material.SNOW, false);
+                            }
                         }
                     }
                 }
@@ -679,7 +718,7 @@ public class WeaponListener implements Listener {
         }.runTaskTimer(plugin, 0L, 5L);
     }
 
-    // --- VOID DAGGER: Only target teleports into void; user stays behind ---
+    // --- VOID DAGGER: Target only -> fixed (0, -150, 0), user does NOT teleport ---
     private void runVoidPulse(Player player, ConfigurationSection sec, String path) {
         double radius = sec.getDouble(path + ".range", 7.0);
         double damage = sec.getDouble(path + ".damage", 6.0);
@@ -717,9 +756,7 @@ public class WeaponListener implements Listener {
 
         World world = target.getWorld();
         Location prevTargetLoc = target.getLocation().clone();
-        // Safe void Y inside world bounds so target actually lands in void space
-        double voidY = world.getMinHeight() + 6.0;
-        Location voidLoc = new Location(world, prevTargetLoc.getX(), voidY, prevTargetLoc.getZ());
+        Location voidLoc = new Location(world, 0.0, -150.0, 0.0);
 
         voidProtectedTargets.add(target.getUniqueId());
         target.teleport(voidLoc);
@@ -746,7 +783,6 @@ public class WeaponListener implements Listener {
                     return;
                 }
 
-                // Keep target alive at saveHp and pull back early if near lethal
                 if (target.getHealth() <= saveHp) {
                     target.setHealth(Math.min(target.getMaxHealth(), saveHp));
                     target.teleport(prevTargetLoc);
