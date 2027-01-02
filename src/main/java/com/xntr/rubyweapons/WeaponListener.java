@@ -173,17 +173,13 @@ public class WeaponListener implements Listener {
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
             meta.displayName(LegacyComponentSerializer.legacyAmpersand()
-                    .deserialize(cfg.getString("driller.name", "&6&lDriller")));
+                    .deserialize(cfg.getString("driller.name", "&6&l✦ THE IMMORTAL DRILLER ✦")));
             List<String> lore = cfg.getStringList("driller.lore");
             if (!lore.isEmpty()) {
                 meta.lore(lore.stream().map(LegacyComponentSerializer.legacyAmpersand()::deserialize).toList());
             }
 
-            int cmd = cfg.getInt("driller.custom-model-data", 0);
-            if (cmd > 0) meta.setCustomModelData(cmd);
-
-            applyItemModel(meta, cfg.getString("driller.item-model", "minecraft:driller"));
-
+            // Driller stays a clean vanilla Netherite Pickaxe (no custom model / CMD override)
             NamespacedKey idKey = new NamespacedKey(plugin, "weapon_id");
             NamespacedKey drillerKey = new NamespacedKey(plugin, "driller_pickaxe");
             meta.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, "driller");
