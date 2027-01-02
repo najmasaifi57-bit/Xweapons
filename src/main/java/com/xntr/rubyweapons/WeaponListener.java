@@ -154,7 +154,6 @@ public class WeaponListener implements Listener {
         right.normalize();
         Vector up = new Vector(0, 1, 0);
 
-        // Vanilla Minecraft sword-swipe arc in the middle
         world.spawnParticle(Particle.SWEEP_ATTACK, center.clone().add(0, 0.05, 0), 1, 0.0, 0.0, 0.0, 0.0);
 
         int steps = 16;
@@ -369,13 +368,10 @@ public class WeaponListener implements Listener {
         prevLoc.getWorld().playSound(prevLoc, Sound.ENTITY_ENDERMAN_TELEPORT, 1.2f, 0.7f);
     }
 
+    // Dash runs even with no nearby enemies
     private boolean runRubyShockwave(Player player, ConfigurationSection sec, String path) {
         double range = sec.getDouble(path + ".range", 5.5);
         List<LivingEntity> targets = getTargets(player, range);
-        if (targets.isEmpty()) {
-            failNoTargets(player);
-            return false;
-        }
 
         double damage = sec.getDouble(path + ".damage", 6.0);
         double knockback = sec.getDouble(path + ".knockback", 0.45);
@@ -399,14 +395,8 @@ public class WeaponListener implements Listener {
         return true;
     }
 
+    // Frost dash runs even with no nearby enemies
     private boolean runFrostDashParticlesOnly(Player player, ConfigurationSection sec, String path) {
-        double range = sec.getDouble(path + ".range", 6.0);
-        List<LivingEntity> targets = getTargets(player, range);
-        if (targets.isEmpty()) {
-            failNoTargets(player);
-            return false;
-        }
-
         Particle.DustOptions frost = new Particle.DustOptions(Color.fromRGB(120, 235, 255), 2.2f);
         runDenseDashTrail(player, sec.getConfigurationSection(path), frost, Particle.SNOWFLAKE);
         return true;
