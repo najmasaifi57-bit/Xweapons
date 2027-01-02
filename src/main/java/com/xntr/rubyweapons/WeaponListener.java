@@ -201,6 +201,7 @@ public class WeaponListener implements Listener {
 
     public void startAncientGadaWarningTask() {
         stopAncientGadaTask();
+        startPassiveTask();
         FileConfiguration cfg = plugin.getConfig();
         long period = Math.max(5L, cfg.getLong("ancient-gada.warning.interval-ticks", 20L));
 
@@ -242,6 +243,53 @@ public class WeaponListener implements Listener {
             cleanupXnCounter(st);
         }
         xnCounterMap.clear();
+    }
+
+    private boolean isInBlockedRegion(Player player, Location loc) {
+        FileConfiguration cfg = plugin.getConfig();
+        if (!cfg.getBoolean("settings.blocked-regions.enabled", true)) return false;
+
+        List<String> blocked = cfg.getStringList("settings.blocked-regions.regions");
+        if (blocked.isEmpty()) return false;
+
+        Set<String> blockedSet = new HashSet<>();
+        for (String r : blocked) {
+            if (r != null && !r.isBlank()) {
+                blockedSet.add(r.trim().toLowerCase());
+            }
+        }
+        if (blockedSet.isEmpty() || loc == null || loc.getWorld() == null) return false;
+
+        try {
+            Class<?> wgClass = Class.forName("com.sk89q.worldguard.WorldGuard");
+            Object wg = wgClass.getMethod("getInstance").invoke(null);
+            Object container = wgClass.getMethod("getPlatform").invoke(wg);
+            Object regionContainer = container.getClass().getMethod("getRegionContainer").invoke(container);
+            Object query = regionContainer.getClass().getMethod("createQuery").invoke(regionContainer);
+
+            Class<?> adapterClass = Class.forName("com.sk89q.worldedit.bukkit.BukkitAdapter");
+            Object weLoc = adapterClass.getMethod("adapt", Location.class).invoke(null, loc);
+
+            Object applicableSet = query.getClass().getMethod("getApplicableRegions", weLoc.getClass()).invoke(query, weLoc);
+            Iterable<?> regions = (Iterable<?>) applicableSet.getClass().getMethod("getRegions").invoke(applicableSet);
+
+            for (Object region : regions) {
+                String id = (String) region.getClass().getMethod("getId").invoke(region);
+                if (id != null && blockedSet.contains(id.toLowerCase())) {
+                    if (player != null) {
+                        String msg = cfg.getString(
+                                "settings.blocked-regions.message",
+                                "&cTum %region% region ke andar weapon abilities use nahi kar sakte!"
+                        ).replace('&', '§').replace("%region%", id);
+                        player.sendMessage(msg);
+                    }
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+            // WorldGuard absent or reflection mismatch: fail-open
+        }
+        return false;
     }
 
     public ItemStack createAncientGada() {
@@ -464,6 +512,7 @@ public class WeaponListener implements Listener {
 
         if (isAncientGada(event.getMainHandItem()) || isAncientGada(event.getOffHandItem())) {
             event.setCancelled(true);
+            if (isInBlockedRegion(player, player.getLocation())) return;
             if (player.isSneaking()) triggerAncientGadaFreeze(player);
             else triggerAncientGadaSkySlam(player);
             return;
@@ -477,6 +526,8 @@ public class WeaponListener implements Listener {
         if (sec == null || !sec.getBoolean("enabled", true)) return;
 
         event.setCancelled(true);
+
+        if (isInBlockedRegion(player, player.getLocation())) return;
 
         boolean shift = player.isSneaking();
         String path = shift ? "second-ability" : "ability";
