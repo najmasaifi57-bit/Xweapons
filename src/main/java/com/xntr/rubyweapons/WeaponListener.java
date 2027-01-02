@@ -17,8 +17,9 @@ import org.bukkit.boss.BarColor;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Item;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -40,7 +41,10 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
+import org.joml.AxisAngle4f;
+import org.joml.Vector3f;
 
 import java.lang.reflect.Array;
 import java.lang.reflect.Method;
@@ -81,6 +85,7 @@ public class WeaponListener implements Listener {
 
     private final Map<UUID, Location> voidReturnLocs = new HashMap<>();
     private final Map<UUID, List<ItemStack>> voidSavedDrops = new HashMap<>();
+    private final Set<UUID> voidReturnNoFall = new HashSet<>();
     private final Map<Location, BlockData> activeTempBlocks = new HashMap<>();
 
     // Ancient Gada state
@@ -221,7 +226,6 @@ public class WeaponListener implements Listener {
         }, 20L, 20L);
     }
 
-    // Kept for API compatibility; Ancient Gada warning sound/msg now only fires on the 7-block air ability.
     public void startAncientGadaWarningTask() {
         stopAncientGadaTask();
         startPassiveTask();
@@ -287,9 +291,7 @@ public class WeaponListener implements Listener {
                     return true;
                 }
             }
-        } catch (Throwable ignored) {
-            // WorldGuard absent or reflection mismatch: fail-open
-        }
+        } catch (Throwable ignored) { }
         return false;
     }
 
@@ -419,18 +421,23 @@ public class WeaponListener implements Listener {
         cooldownManager.startCooldown(player, cdSlot, cd, weaponName + " §7- §f" + abilityName, bar);
     }
 
+    private void playVanillaHurtFeedback(LivingEntity target, Player attacker, Sound customSound) {
+        target.playHurtAnimation(0f);
+        Sound s = customSound != null ? customSound : Sound.ENTITY_PLAYER_HURT;
+        target.getWorld().playSound(target.getLocation(), s, 1.1f, 1.0f);
+        if (attacker != null && attacker.isOnline()) {
+            attacker.playSound(attacker.getLocation(), s, 1.0f, 1.05f);
+        }
+    }
+
     private void applyAbilityDamage(LivingEntity target, Player attacker, double damage, double knockback, boolean zeroMomentum) {
         if (target == null || !target.isValid() || target.isDead()) return;
         if (isTrusted(attacker, target)) return;
         double clamped = Math.max(0.0, damage);
-        double currentHp = target.getHealth();
-        double nextHp = currentHp - clamped;
-        if (nextHp <= 0.0) {
-            target.damage(currentHp + 1000.0, attacker);
-            return;
+        if (clamped > 0.0) {
+            target.damage(clamped, attacker);
         }
-        target.setLastDamageCause(new EntityDamageByEntityEvent(attacker, target, EntityDamageEvent.DamageCause.CUSTOM, 0.0));
-        target.setHealth(nextHp);
+        playVanillaHurtFeedback(target, attacker, Sound.ENTITY_PLAYER_HURT);
         if (zeroMomentum) target.setVelocity(new Vector(0, 0, 0));
         if (knockback > 0.0 && target.isValid() && !target.isDead()) {
             Vector dir = target.getLocation().toVector().subtract(attacker.getLocation().toVector());
@@ -450,6 +457,20 @@ public class WeaponListener implements Listener {
                 e -> e instanceof LivingEntity && !e.getUniqueId().equals(player.getUniqueId()) && !isTrusted(player, e)
         );
         return res != null && res.getHitEntity() instanceof LivingEntity le ? le : null;
+    }
+
+    private Location findGroundSurface(World world, Location around) {
+        int x = around.getBlockX();
+        int z = around.getBlockZ();
+        int startY = Math.min(world.getMaxHeight() - 1, around.getBlockY() + 1);
+        int minY = world.getMinHeight() + 1;
+        for (int y = startY; y >= minY; y--) {
+            Block b = world.getBlockAt(x, y, z);
+            if (!b.isPassable() && !b.isLiquid()) {
+                return new Location(world, x + 0.5, y + 1.0, z + 0.5);
+            }
+        }
+        return around.clone();
     }
 
     private void spawnWeaponSlash(World world, Location center, Vector toTarget, SlashShape shape, Particle.DustOptions dust, Particle extra) {
@@ -656,31 +677,34 @@ public class WeaponListener implements Listener {
 
     private boolean runFrostDomain(Player player, ConfigurationSection sec, String path) {
         World world = player.getWorld();
-        Location base = player.getLocation().clone().add(player.getLocation().getDirection().normalize().multiply(4));
+        Location rawTarget = player.getLocation().clone().add(player.getLocation().getDirection().normalize().multiply(4));
+        Location base = findGroundSurface(world, rawTarget);
         Map<Location, BlockData> saved = new HashMap<>();
 
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
-                Block b = world.getBlockAt(base.getBlockX() + dx, base.getBlockY() - 1, base.getBlockZ() + dz);
-                if (ILLEGAL_BLOCKS.contains(b.getType())) continue;
-                Location bLoc = b.getLocation();
-                if (!activeTempBlocks.containsKey(bLoc)) {
-                    BlockData oldData = b.getBlockData();
-                    saved.put(bLoc, oldData);
-                    activeTempBlocks.put(bLoc, oldData);
+                Location floorSpot = findGroundSurface(world, new Location(world, base.getBlockX() + dx + 0.5, base.getBlockY(), base.getBlockZ() + dz + 0.5));
+                Block floorBlock = floorSpot.getBlock().getRelative(0, -1, 0);
+                if (!ILLEGAL_BLOCKS.contains(floorBlock.getType())) {
+                    Location fLoc = floorBlock.getLocation();
+                    if (!activeTempBlocks.containsKey(fLoc)) {
+                        BlockData oldData = floorBlock.getBlockData();
+                        saved.put(fLoc, oldData);
+                        activeTempBlocks.put(fLoc, oldData);
+                    }
+                    floorBlock.setType(Material.ICE, true);
                 }
-                b.setType(Material.ICE, false);
 
                 if ((Math.abs(dx) + Math.abs(dz)) % 3 == 0) {
-                    Block above = b.getRelative(0, 1, 0);
-                    if (above.getType().isAir()) {
+                    Block above = floorSpot.getBlock();
+                    if (above.getType().isAir() && !ILLEGAL_BLOCKS.contains(above.getType())) {
                         Location aLoc = above.getLocation();
                         if (!activeTempBlocks.containsKey(aLoc)) {
                             BlockData oldAbove = above.getBlockData();
                             saved.put(aLoc, oldAbove);
                             activeTempBlocks.put(aLoc, oldAbove);
                         }
-                        above.setType(Material.SNOW, false);
+                        above.setType(Material.SNOW, true);
                     }
                 }
             }
@@ -694,18 +718,16 @@ public class WeaponListener implements Listener {
             public void run() {
                 if (seconds++ >= 4) {
                     for (Map.Entry<Location, BlockData> entry : saved.entrySet()) {
-                        entry.getKey().getBlock().setBlockData(entry.getValue(), false);
+                        entry.getKey().getBlock().setBlockData(entry.getValue(), true);
                         activeTempBlocks.remove(entry.getKey());
                     }
                     cancel();
                     return;
                 }
                 for (LivingEntity target : getTargetsAt(player, base, 3.8)) {
-                    target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 9, false, false));
-                    target.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 30, 9, false, false));
+                    target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 35, 9, false, false, true));
+                    target.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 35, 9, false, false, true));
                     applyAbilityDamage(target, player, 2.0, 0.0, false); // 1 heart/sec
-                    target.playHurtAnimation(0f);
-                    world.playSound(target.getLocation(), Sound.ENTITY_PLAYER_HURT, 1.0f, 1.0f);
                 }
             }
         }.runTaskTimer(plugin, 0L, 20L);
@@ -727,17 +749,55 @@ public class WeaponListener implements Listener {
 
         ItemStack source = player.getInventory().getItemInMainHand();
         if (getWeaponId(source) == null) source = player.getInventory().getItemInOffHand();
+        ItemStack axeDisplayItem = source != null ? source.clone() : new ItemStack(Material.NETHERITE_AXE);
+        axeDisplayItem.setAmount(1);
 
-        ItemStack droppedItem = source != null ? source.clone() : new ItemStack(Material.NETHERITE_AXE);
-        droppedItem.setAmount(1);
-        Item dropped = player.getWorld().dropItem(target.getLocation().add(0, 3.0, 0), droppedItem);
-        dropped.setPickupDelay(40);
+        final LivingEntity finalTarget = target;
+        World world = finalTarget.getWorld();
+        Location startLoc = finalTarget.getLocation().add(0, 7.5, 0);
 
-        Location loc = target.getLocation();
-        player.getWorld().strikeLightningEffect(loc);
-        player.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, loc.clone().add(0, 1.0, 0), 28, 0.5, 0.6, 0.5, 0.12);
-        player.getWorld().playSound(loc, parseSound(sec.getString(path + ".sound"), Sound.ENTITY_LIGHTNING_BOLT_IMPACT), 1.2f, 1.05f);
-        applyAbilityDamage(target, player, 10.0, 0.35, false); // 5 hearts
+        ItemDisplay display = world.spawn(startLoc, ItemDisplay.class, d -> {
+            d.setItemStack(axeDisplayItem);
+            d.setBillboard(Display.Billboard.FIXED);
+            d.setInterpolationDuration(1);
+            d.setTransformation(new Transformation(
+                    new Vector3f(0f, 0f, 0f),
+                    new AxisAngle4f((float) Math.PI, 0f, 0f, 1f),
+                    new Vector3f(1.8f, 1.8f, 1.8f),
+                    new AxisAngle4f(0f, 0f, 0f, 1f)
+            ));
+        });
+
+        new BukkitRunnable() {
+            int ticks = 0;
+            @Override
+            public void run() {
+                if (!display.isValid() || ticks++ >= 12) {
+                    Location impact = finalTarget.isValid() ? finalTarget.getLocation() : display.getLocation();
+                    display.remove();
+                    if (finalTarget.isValid() && !finalTarget.isDead() && !isTrusted(player, finalTarget)) {
+                        world.strikeLightningEffect(impact);
+                        world.spawnParticle(Particle.ELECTRIC_SPARK, impact.clone().add(0, 1.0, 0), 30, 0.5, 0.6, 0.5, 0.14);
+                        world.playSound(impact, parseSound(sec.getString(path + ".sound"), Sound.ENTITY_LIGHTNING_BOLT_IMPACT), 1.25f, 1.05f);
+                        applyAbilityDamage(finalTarget, player, 10.0, 0.35, false); // 5 hearts
+                    }
+                    cancel();
+                    return;
+                }
+                double progress = ticks / 12.0;
+                Location base = finalTarget.isValid() ? finalTarget.getLocation() : display.getLocation();
+                Location next = base.clone().add(0, 7.5 * (1.0 - progress), 0);
+                display.teleport(next);
+                float spin = (float) (ticks * 0.9);
+                display.setTransformation(new Transformation(
+                        new Vector3f(0f, 0f, 0f),
+                        new AxisAngle4f(spin, 0f, 1f, 0f),
+                        new Vector3f(1.8f, 1.8f, 1.8f),
+                        new AxisAngle4f(0f, 0f, 0f, 1f)
+                ));
+                world.spawnParticle(Particle.ELECTRIC_SPARK, next, 4, 0.25, 0.25, 0.25, 0.04);
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
         return true;
     }
 
@@ -750,25 +810,52 @@ public class WeaponListener implements Listener {
         }
 
         Location origin = player.getLocation();
-        player.getWorld().playSound(origin, parseSound(sec.getString(path + ".pull-sound"), Sound.ENTITY_ILLUSIONER_CAST_SPELL), 1.2f, 1.2f);
-        for (LivingEntity t : targets) {
-            t.setVelocity(new Vector(0, 1.25, 0));
-        }
+        World world = player.getWorld();
+        world.playSound(origin, parseSound(sec.getString(path + ".pull-sound"), Sound.ENTITY_ILLUSIONER_CAST_SPELL), 1.2f, 1.15f);
 
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            for (LivingEntity t : targets) {
-                if (!t.isValid() || t.isDead()) continue;
-                Vector away = t.getLocation().toVector().subtract(origin.toVector()).setY(0);
-                if (away.lengthSquared() < 0.01) away = player.getLocation().getDirection().setY(0);
-                if (away.lengthSquared() < 0.01) away = new Vector(0, 0, 1);
-                t.setVelocity(away.normalize().multiply(0.95).setY(0.38));
+        // Slow tornado pull & spiraling air particles for 2 seconds
+        new BukkitRunnable() {
+            int ticks = 0;
+            @Override
+            public void run() {
+                if (ticks++ >= 40 || !player.isOnline()) {
+                    // Strike lightning + push outward after 2s tornado hold
+                    for (LivingEntity t : targets) {
+                        if (!t.isValid() || t.isDead() || isTrusted(player, t)) continue;
+                        Vector away = t.getLocation().toVector().subtract(origin.toVector()).setY(0);
+                        if (away.lengthSquared() < 0.01) away = player.getLocation().getDirection().setY(0);
+                        if (away.lengthSquared() < 0.01) away = new Vector(0, 0, 1);
+                        t.setVelocity(away.normalize().multiply(1.15).setY(0.45));
 
-                Location loc = t.getLocation();
-                player.getWorld().strikeLightningEffect(loc);
-                player.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, loc.clone().add(0, 1.0, 0), 22, 0.45, 0.5, 0.45, 0.1);
-                applyAbilityDamage(t, player, 10.0, 0.0, false); // 5 hearts
+                        Location loc = t.getLocation();
+                        world.strikeLightningEffect(loc);
+                        world.spawnParticle(Particle.ELECTRIC_SPARK, loc.clone().add(0, 1.0, 0), 25, 0.45, 0.5, 0.45, 0.12);
+                        applyAbilityDamage(t, player, 10.0, 0.0, false);
+                    }
+                    cancel();
+                    return;
+                }
+
+                // Tornado spiral in the air
+                double baseAngle = ticks * 0.45;
+                for (double y = 0.2; y <= 4.2; y += 0.35) {
+                    double radius = 0.6 + (y * 0.55);
+                    double angle = baseAngle + (y * 1.4);
+                    Location pLoc = origin.clone().add(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+                    world.spawnParticle(Particle.CLOUD, pLoc, 1, 0.05, 0.05, 0.05, 0.01);
+                    world.spawnParticle(Particle.ELECTRIC_SPARK, pLoc, 1, 0.05, 0.05, 0.05, 0.02);
+                }
+
+                for (LivingEntity t : targets) {
+                    if (!t.isValid() || t.isDead() || isTrusted(player, t)) continue;
+                    Vector toCenter = origin.toVector().subtract(t.getLocation().toVector());
+                    toCenter.setY(0);
+                    Vector pull = toCenter.lengthSquared() > 0.01 ? toCenter.normalize().multiply(0.14) : new Vector();
+                    pull.setY(0.16);
+                    t.setVelocity(pull);
+                }
             }
-        }, 60L); // 3 seconds
+        }.runTaskTimer(plugin, 0L, 1L);
         return true;
     }
 
@@ -802,20 +889,42 @@ public class WeaponListener implements Listener {
         }
 
         UUID enemyId = enemy.getUniqueId();
-        Location previous = enemy.getLocation().clone();
+        Location previous = findGroundSurface(enemy.getWorld(), enemy.getLocation().clone());
         voidReturnLocs.put(enemyId, previous);
 
         Location prison = new Location(enemy.getWorld(), 0.5, -150.0, 0.5);
         enemy.teleport(prison);
+        enemy.setGravity(false);
+        enemy.setVelocity(new Vector(0, 0, 0));
+        enemy.setFallDistance(0f);
         enemy.playSound(prison, Sound.ENTITY_ENDERMAN_TELEPORT, 1.2f, 0.65f);
         player.playSound(player.getLocation(), parseSound(sec.getString(path + ".sound"), Sound.ENTITY_ENDERMAN_TELEPORT), 1.1f, 0.75f);
 
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (enemy.isOnline() && voidReturnLocs.remove(enemyId) != null) {
-                enemy.teleport(previous);
-                enemy.playSound(previous, Sound.ENTITY_ENDERMAN_TELEPORT, 1.1f, 1.2f);
+        new BukkitRunnable() {
+            int ticks = 0;
+            @Override
+            public void run() {
+                if (!enemy.isOnline() || !voidReturnLocs.containsKey(enemyId)) {
+                    enemy.setGravity(true);
+                    cancel();
+                    return;
+                }
+                if (ticks++ >= 40) { // 2 seconds
+                    voidReturnLocs.remove(enemyId);
+                    voidReturnNoFall.add(enemyId);
+                    enemy.setGravity(true);
+                    enemy.setVelocity(new Vector(0, 0, 0));
+                    enemy.setFallDistance(0f);
+                    enemy.teleport(previous);
+                    enemy.playSound(previous, Sound.ENTITY_ENDERMAN_TELEPORT, 1.1f, 1.2f);
+                    Bukkit.getScheduler().runTaskLater(plugin, () -> voidReturnNoFall.remove(enemyId), 20L);
+                    cancel();
+                    return;
+                }
+                enemy.setVelocity(new Vector(0, 0, 0));
+                enemy.setFallDistance(0f);
             }
-        }, 40L); // 2 seconds
+        }.runTaskTimer(plugin, 0L, 1L);
         return true;
     }
 
@@ -839,9 +948,9 @@ public class WeaponListener implements Listener {
                 for (LivingEntity t : getTargets(player, range)) {
                     Location loc = t.getLocation().add(0, 1.0, 0);
                     w.spawnParticle(Particle.CRIT, loc, 8, 0.35, 0.4, 0.35, 0.15);
-                    w.playSound(loc, sound, 0.85f, 1.15f);
-                    applyAbilityDamage(t, player, dmgPerTick, 0.0, false);
-                    t.playHurtAnimation(0f);
+                    t.setNoDamageTicks(0);
+                    t.damage(dmgPerTick, player);
+                    playVanillaHurtFeedback(t, player, sound);
                 }
             }
         }.runTaskTimer(plugin, 0L, 1L);
@@ -976,7 +1085,7 @@ public class WeaponListener implements Listener {
 
     private boolean runDragonWraith(Player player, ConfigurationSection sec, String path) {
         int seconds = Math.max(1, sec.getInt(path + ".duration-seconds", 5));
-        double dmgPerSec = sec.getDouble(path + ".damage-hearts-per-second", 1.5) * 2.0;
+        double dmgPerSec = sec.getDouble(path + ".damage-hearts-per-second", 1.0) * 2.0;
         Sound sound = parseSound(sec.getString(path + ".sound"), Sound.ENTITY_ENDER_DRAGON_AMBIENT);
 
         player.playSound(player.getLocation(), sound, 1.5f, 0.8f);
@@ -989,16 +1098,17 @@ public class WeaponListener implements Listener {
                     return;
                 }
                 secLeft--;
-                Location c = player.getLocation();
-                World w = player.getWorld();
-                for (int i = 0; i < 65; i++) {
+                Location ground = findGroundSurface(player.getWorld(), player.getLocation());
+                World w = ground.getWorld();
+                for (int i = 0; i < 90; i++) {
                     double ox = (Math.random() * 5.0) - 2.5;
                     double oz = (Math.random() * 5.0) - 2.5;
-                    w.spawnParticle(Particle.DRAGON_BREATH, c.clone().add(ox, 0.45, oz), 2, 0.15, 0.25, 0.15, 0.02);
+                    Location pLoc = findGroundSurface(w, ground.clone().add(ox, 0.5, oz));
+                    w.spawnParticle(Particle.DRAGON_BREATH, pLoc.add(0, 0.15, 0), 3, 0.12, 0.12, 0.12, 0.015);
                 }
-                for (Entity e : w.getNearbyEntities(c, 2.5, 2.5, 2.5)) {
+                for (Entity e : w.getNearbyEntities(ground, 2.5, 2.5, 2.5)) {
                     if (e instanceof Player target && !target.getUniqueId().equals(player.getUniqueId()) && !isTrusted(player, target)) {
-                        applyAbilityDamage(target, player, dmgPerSec, 0.15, false);
+                        applyAbilityDamage(target, player, dmgPerSec, 0.1, false);
                     }
                 }
             }
@@ -1012,7 +1122,8 @@ public class WeaponListener implements Listener {
         UUID id = victim.getUniqueId();
 
         if (event.getCause() == EntityDamageEvent.DamageCause.FALL) {
-            if (gadaAerialNoFall.remove(id) || dragonFlying.contains(id) || "dragon_blade".equals(resolveAttackerWeaponId(victim))) {
+            if (gadaAerialNoFall.remove(id) || voidReturnNoFall.remove(id)
+                    || dragonFlying.contains(id) || "dragon_blade".equals(resolveAttackerWeaponId(victim))) {
                 event.setCancelled(true);
                 return;
             }
@@ -1083,7 +1194,7 @@ public class WeaponListener implements Listener {
             FileConfiguration cfg = plugin.getConfig();
             Particle.DustOptions gray = new Particle.DustOptions(Color.fromRGB(145, 145, 145), 1.85f);
             spawnWeaponSlash(world, hitLoc, toTarget, SlashShape.OVERHEAD_CLEAVE, gray, Particle.SMOKE);
-            world.playSound(hitLoc, parseSound(cfg.getString("ancient-gada.hit-sound"), Sound.ITEM_MACE_SMASH_GROUND), 1.25f, 0.85f);
+            playVanillaHurtFeedback(target, attacker, parseSound(cfg.getString("ancient-gada.hit-sound"), Sound.ITEM_MACE_SMASH_GROUND));
 
             UUID attackerId = attacker.getUniqueId();
             if (gadaAerialBonus.remove(attackerId) && attacker.getFallDistance() > 1.0f) {
@@ -1119,17 +1230,17 @@ public class WeaponListener implements Listener {
             case "ruby_blade" -> {
                 Particle.DustOptions crimson = new Particle.DustOptions(Color.fromRGB(220, 15, 30), 1.75f);
                 spawnWeaponSlash(world, hitLoc, toTarget, SlashShape.CROSS_X, crimson, null);
-                world.playSound(hitLoc, Sound.ENTITY_PLAYER_ATTACK_CRIT, 1.1f, 1.05f);
+                playVanillaHurtFeedback(target, attacker, Sound.ENTITY_PLAYER_ATTACK_CRIT);
             }
             case "frost_scythe" -> {
                 Particle.DustOptions ice = new Particle.DustOptions(Color.fromRGB(110, 235, 255), 1.75f);
                 spawnWeaponSlash(world, hitLoc, toTarget, SlashShape.CRESCENT_ARC, ice, Particle.SNOWFLAKE);
-                world.playSound(hitLoc, Sound.BLOCK_GLASS_BREAK, 0.85f, 1.4f);
+                playVanillaHurtFeedback(target, attacker, Sound.BLOCK_GLASS_BREAK);
             }
             case "storm_axe" -> {
                 Particle.DustOptions volt = new Particle.DustOptions(Color.fromRGB(255, 225, 45), 1.75f);
                 spawnWeaponSlash(world, hitLoc, toTarget, SlashShape.OVERHEAD_CLEAVE, volt, Particle.ELECTRIC_SPARK);
-                world.playSound(hitLoc, Sound.ITEM_AXE_SCRAPE, 1.05f, 0.85f);
+                playVanillaHurtFeedback(target, attacker, Sound.ITEM_AXE_SCRAPE);
                 ConfigurationSection passive = weaponSec.getConfigurationSection("passive");
                 double boltChance = passive != null ? passive.getDouble("lightning-chance-percent", 22.0) : 22.0;
                 if (Math.random() * 100.0 <= boltChance) {
@@ -1142,17 +1253,20 @@ public class WeaponListener implements Listener {
             case "void_dagger" -> {
                 Particle.DustOptions voidBlack = new Particle.DustOptions(Color.fromRGB(25, 8, 42), 1.85f);
                 spawnWeaponSlash(world, hitLoc, toTarget, SlashShape.DOUBLE_VOID_X, voidBlack, Particle.PORTAL);
-                world.playSound(hitLoc, Sound.ENTITY_ENDERMAN_TELEPORT, 0.9f, 1.45f);
+                playVanillaHurtFeedback(target, attacker, Sound.ENTITY_ENDERMAN_TELEPORT);
             }
             case "soul_claws" -> {
                 world.spawnParticle(Particle.CRIT, hitLoc, 10, 0.3, 0.3, 0.3, 0.12);
                 world.spawnParticle(Particle.SOUL_FIRE_FLAME, hitLoc, 6, 0.25, 0.25, 0.25, 0.03);
+                playVanillaHurtFeedback(target, attacker, Sound.ENTITY_PLAYER_ATTACK_CRIT);
             }
             case "dragon_blade" -> {
                 world.spawnParticle(Particle.DRAGON_BREATH, hitLoc, 12, 0.35, 0.35, 0.35, 0.04);
+                playVanillaHurtFeedback(target, attacker, Sound.ENTITY_ENDER_DRAGON_GROWL);
             }
             case "xn_blade" -> {
                 world.spawnParticle(Particle.ELECTRIC_SPARK, hitLoc, 10, 0.3, 0.3, 0.3, 0.05);
+                playVanillaHurtFeedback(target, attacker, Sound.ENTITY_PLAYER_ATTACK_SWEEP);
             }
             default -> {}
         }
@@ -1330,7 +1444,6 @@ public class WeaponListener implements Listener {
         Location start = player.getLocation();
         player.getWorld().playSound(start, parseSound(cfg.getString("ancient-gada.slam.launch-sound"), Sound.ENTITY_WIND_CHARGE_WIND_BURST), 1.5f, 0.7f);
 
-        // Range sound & message ONLY for Ancient Gada air ability (7 blocks)
         Component rangeMsg = LegacyComponentSerializer.legacyAmpersand()
                 .deserialize(cfg.getString("ancient-gada.air-range.message", "&6&lAncient Gada &7air ability activated within 7 blocks!"));
         Sound rangeSound = parseSound(cfg.getString("ancient-gada.air-range.sound"), Sound.BLOCK_NOTE_BLOCK_PLING);
@@ -1437,10 +1550,13 @@ public class WeaponListener implements Listener {
         List<ItemStack> drops = new ArrayList<>(event.getDrops());
         event.getDrops().clear();
         voidSavedDrops.put(id, drops);
+        voidReturnNoFall.add(id);
 
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!player.isOnline()) return;
             player.spigot().respawn();
+            player.setGravity(true);
+            player.setFallDistance(0f);
             player.teleport(prevLoc);
             List<ItemStack> saved = voidSavedDrops.remove(id);
             if (saved != null) {
@@ -1453,6 +1569,7 @@ public class WeaponListener implements Listener {
             }
             prevLoc.getWorld().spawnParticle(Particle.PORTAL, prevLoc.clone().add(0, 1, 0), 40, 0.6, 0.6, 0.6, 0.15);
             prevLoc.getWorld().playSound(prevLoc, Sound.ENTITY_ENDERMAN_TELEPORT, 1.1f, 0.7f);
+            Bukkit.getScheduler().runTaskLater(plugin, () -> voidReturnNoFall.remove(id), 20L);
         }, 2L);
     }
 
