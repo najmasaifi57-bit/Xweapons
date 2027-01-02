@@ -78,9 +78,14 @@ public class GuiListener implements Listener {
 
             if (weaponId == null) return;
 
-            ItemStack given = GiveWeaponCommand.createWeapon(plugin, weaponId);
-            if (given == null && "driller".equals(weaponId)) {
+            String normalizedId = weaponId.toLowerCase();
+            ItemStack given;
+            if ("driller".equals(normalizedId) && plugin.getWeaponListener() != null) {
                 given = plugin.getWeaponListener().createDriller();
+            } else if ("ancient_gada".equals(normalizedId) && plugin.getWeaponListener() != null) {
+                given = plugin.getWeaponListener().createAncientGada();
+            } else {
+                given = GiveWeaponCommand.createWeapon(plugin, normalizedId);
             }
             if (given == null) return;
 
@@ -90,7 +95,7 @@ public class GuiListener implements Listener {
                     ? meta.getDisplayName()
                     : (given.hasItemMeta() && given.getItemMeta().hasDisplayName()
                             ? given.getItemMeta().getDisplayName()
-                            : weaponId);
+                            : normalizedId);
 
             String template = plugin.getConfig()
                     .getString("settings.messages.claimed", "&aClaimed %weapon%.")
