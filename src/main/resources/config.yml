@@ -12,7 +12,50 @@ settings:
     cooldown: "&cCooldown: &f%time%s"
     claimed: "&aClaimed %weapon%."
 
+# ------------------------------------------------------------
+#  ANCIENT GADA (HANUMAN MACE)
+# ------------------------------------------------------------
+ancient-gada:
+  enabled: true
+  material: MACE
+  name: "&6&lAncient Gada"
+  custom-model-data: 1005
+  hit-sound: ITEM_MACE_SMASH_GROUND
+  lore:
+    - "&7Hanuman Ji ki divya Gada."
+    - "&6[F] &fSky Slam &8• &f5.0 Hearts AoE"
+    - "&6[SHIFT+F] &fStun Lock &8• &f3s Freeze"
+    - "&6[PASSIVE] &fHar 10th hit pe 8m TP + Fall Smash"
+  slam:
+    cooldown-seconds: 12
+    launch-height: 50.0
+    launch-sound: ENTITY_WIND_CHARGE_WIND_BURST
+    drop-delay-ticks: 26
+    drop-speed: -3.4
+    radius: 8.0
+    damage-hearts: 5.0
+  freeze:
+    cooldown-seconds: 18
+    radius: 7.0
+    duration-seconds: 3.0
+    victim-msg: "&c&lAncient Gada ne tumhe 3s ke liye lock kar diya!"
+  passive:
+    every-hits: 10
+    tp-height: 8.0
+    drop-damage-multiplier: 1.5
+  warning:
+    enabled: true
+    range: 16.0
+    interval-ticks: 20
+    actionbar: "&4&l⚠ Tum Ancient Gada ki range me ho! ⚠"
+    sound: BLOCK_NOTE_BLOCK_PLING
+    volume: 1.5
+    pitch: 1.9
+
 weapons:
+  # ------------------------------------------------------------
+  #  RUBY BLADE
+  # ------------------------------------------------------------
   ruby_blade:
     enabled: true
     model-data: 1001
@@ -58,6 +101,9 @@ weapons:
       hit-radius: 2.4
       max-ticks: 28
 
+  # ------------------------------------------------------------
+  #  FROST SCYTHE
+  # ------------------------------------------------------------
   frost_scythe:
     enabled: true
     model-data: 1002
@@ -94,6 +140,9 @@ weapons:
       damage-per-second: 4.0
       duration-seconds: 6
 
+  # ------------------------------------------------------------
+  #  STORM AXE
+  # ------------------------------------------------------------
   storm_axe:
     enabled: true
     model-data: 1003
@@ -137,6 +186,9 @@ weapons:
       launch-y: 0.85
       sound: ENTITY_LIGHTNING_BOLT_IMPACT
 
+  # ------------------------------------------------------------
+  #  VOID DAGGER
+  # ------------------------------------------------------------
   void_dagger:
     enabled: true
     model-data: 1004
