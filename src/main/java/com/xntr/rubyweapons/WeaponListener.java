@@ -1,5 +1,8 @@
 package com.xntr.rubyweapons;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -11,6 +14,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.boss.BarColor;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
@@ -22,6 +26,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -29,6 +34,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
@@ -51,6 +57,13 @@ public class WeaponListener implements Listener {
     private final Map<UUID, Location> voidReturnLocs = new HashMap<>();
     private final Map<Location, BlockData> activeTempBlocks = new HashMap<>();
 
+    // Ancient Gada state
+    private final Map<UUID, Integer> gadaHitCounter = new HashMap<>();
+    private final Map<UUID, Long> gadaFrozenUntilMs = new HashMap<>();
+    private final Set<UUID> gadaSlamming = new HashSet<>();
+    private final Set<UUID> gadaAerialBonus = new HashSet<>();
+    private BukkitTask gadaWarningTask;
+
     private enum SlashShape {
         CROSS_X,
         CRESCENT_ARC,
@@ -61,6 +74,81 @@ public class WeaponListener implements Listener {
     public WeaponListener(RubyWeaponsPlugin plugin, CooldownManager cooldownManager) {
         this.plugin = plugin;
         this.cooldownManager = cooldownManager;
+    }
+
+    public void startAncientGadaWarningTask() {
+        stopAncientGadaTask();
+        FileConfiguration cfg = plugin.getConfig();
+        long period = Math.max(5L, cfg.getLong("ancient-gada.warning.interval-ticks", 20L));
+
+        gadaWarningTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            FileConfiguration current = plugin.getConfig();
+            if (!current.getBoolean("ancient-gada.warning.enabled", true)) return;
+
+            double range = current.getDouble("ancient-gada.warning.range", 16.0);
+            Component bar = LegacyComponentSerializer.legacyAmpersand()
+                    .deserialize(current.getString("ancient-gada.warning.actionbar", "&4&l⚠ Tum Ancient Gada ki range me ho! ⚠"));
+            Sound siren = parseSound(current.getString("ancient-gada.warning.sound"), Sound.BLOCK_NOTE_BLOCK_PLING);
+            float vol = (float) current.getDouble("ancient-gada.warning.volume", 1.5);
+            float pitch = (float) current.getDouble("ancient-gada.warning.pitch", 1.9);
+
+            Set<UUID> warned = new HashSet<>();
+            for (Player holder : Bukkit.getOnlinePlayers()) {
+                if (!isAncientGada(holder.getInventory().getItemInMainHand())
+                        && !isAncientGada(holder.getInventory().getItemInOffHand())) {
+                    continue;
+                }
+                for (Entity e : holder.getWorld().getNearbyEntities(holder.getLocation(), range, range, range)) {
+                    if (!(e instanceof Player nearby) || nearby.getUniqueId().equals(holder.getUniqueId())) continue;
+                    if (!warned.add(nearby.getUniqueId())) continue;
+
+                    nearby.sendActionBar(bar);
+                    nearby.playSound(nearby.getLocation(), siren, vol, pitch);
+                }
+            }
+        }, 20L, period);
+    }
+
+    public void stopAncientGadaTask() {
+        if (gadaWarningTask != null) {
+            gadaWarningTask.cancel();
+            gadaWarningTask = null;
+        }
+    }
+
+    public ItemStack createAncientGada() {
+        FileConfiguration cfg = plugin.getConfig();
+        Material mat = Material.matchMaterial(cfg.getString("ancient-gada.material", "MACE"));
+        if (mat == null) mat = Material.MACE;
+
+        ItemStack item = new ItemStack(mat);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(LegacyComponentSerializer.legacyAmpersand()
+                    .deserialize(cfg.getString("ancient-gada.name", "&6&lAncient Gada")));
+            List<String> lore = cfg.getStringList("ancient-gada.lore");
+            if (!lore.isEmpty()) {
+                meta.lore(lore.stream().map(LegacyComponentSerializer.legacyAmpersand()::deserialize).toList());
+            }
+            int cmd = cfg.getInt("ancient-gada.custom-model-data", 0);
+            if (cmd > 0) meta.setCustomModelData(cmd);
+
+            NamespacedKey idKey = new NamespacedKey(plugin, "weapon_id");
+            NamespacedKey gadaKey = new NamespacedKey(plugin, "ancient_gada");
+            meta.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, "ancient_gada");
+            meta.getPersistentDataContainer().set(gadaKey, PersistentDataType.BYTE, (byte) 1);
+            meta.setUnbreakable(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public boolean isAncientGada(ItemStack item) {
+        if ("ancient_gada".equals(getWeaponId(item))) return true;
+        if (item == null || !item.hasItemMeta()) return false;
+        NamespacedKey gadaKey = new NamespacedKey(plugin, "ancient_gada");
+        Byte val = item.getItemMeta().getPersistentDataContainer().get(gadaKey, PersistentDataType.BYTE);
+        return val != null && val == 1;
     }
 
     public void restoreAllTempBlocks() {
@@ -86,8 +174,14 @@ public class WeaponListener implements Listener {
     }
 
     private String resolveAttackerWeaponId(Player attacker) {
-        String id = getWeaponId(attacker.getInventory().getItemInMainHand());
-        if (id == null) id = getWeaponId(attacker.getInventory().getItemInOffHand());
+        ItemStack main = attacker.getInventory().getItemInMainHand();
+        if (isAncientGada(main)) return "ancient_gada";
+        String id = getWeaponId(main);
+        if (id == null) {
+            ItemStack off = attacker.getInventory().getItemInOffHand();
+            if (isAncientGada(off)) return "ancient_gada";
+            id = getWeaponId(off);
+        }
         return id;
     }
 
@@ -161,7 +255,6 @@ public class WeaponListener implements Listener {
         right.normalize();
         Vector up = new Vector(0, 1, 0);
 
-        // No vanilla SWEEP_ATTACK; compact X / arc / cleave shapes
         int steps = 12;
         double halfLen = 1.25;
 
@@ -226,6 +319,16 @@ public class WeaponListener implements Listener {
         makeUnbreakable(event.getMainHandItem());
         makeUnbreakable(event.getOffHandItem());
 
+        if (isAncientGada(event.getMainHandItem()) || isAncientGada(event.getOffHandItem())) {
+            event.setCancelled(true);
+            if (player.isSneaking()) {
+                triggerAncientGadaFreeze(player);
+            } else {
+                triggerAncientGadaSkySlam(player);
+            }
+            return;
+        }
+
         String weaponId = getWeaponId(event.getMainHandItem());
         if (weaponId == null) weaponId = getWeaponId(event.getOffHandItem());
         if (weaponId == null) return;
@@ -268,6 +371,129 @@ public class WeaponListener implements Listener {
         }
     }
 
+    private void triggerAncientGadaSkySlam(Player player) {
+        FileConfiguration cfg = plugin.getConfig();
+        String cdSlot = "ancient_gada_slam";
+        if (cooldownManager.isOnCooldown(player, cdSlot)) {
+            player.sendMessage("§cAncient Gada Slam cooldown: §e" + cooldownManager.getRemainingSeconds(player, cdSlot) + "s");
+            return;
+        }
+
+        int cd = cfg.getInt("ancient-gada.slam.cooldown-seconds", 12);
+        cooldownManager.startCooldown(player, cdSlot, cd, "§6§lAncient Gada §7- §fSky Slam", BarColor.YELLOW);
+
+        UUID id = player.getUniqueId();
+        gadaSlamming.add(id);
+
+        double launchHeight = cfg.getDouble("ancient-gada.slam.launch-height", 50.0);
+        double vy = Math.min(Math.sqrt(2.0 * 0.08 * launchHeight), 4.2);
+        player.setVelocity(new Vector(0, vy, 0));
+        player.getWorld().playSound(player.getLocation(),
+                parseSound(cfg.getString("ancient-gada.slam.launch-sound"), Sound.ENTITY_WIND_CHARGE_WIND_BURST), 1.5f, 0.7f);
+
+        long dropDelay = cfg.getLong("ancient-gada.slam.drop-delay-ticks", 26L);
+        double dropSpeed = cfg.getDouble("ancient-gada.slam.drop-speed", -3.4);
+
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!player.isOnline()) {
+                gadaSlamming.remove(id);
+                return;
+            }
+            player.setVelocity(new Vector(0, dropSpeed, 0));
+            new BukkitRunnable() {
+                int ticks = 0;
+
+                @Override
+                public void run() {
+                    ticks++;
+                    if (!player.isOnline() || ticks > 120) {
+                        gadaSlamming.remove(id);
+                        cancel();
+                        return;
+                    }
+                    if (player.isOnGround()) {
+                        gadaSlamming.remove(id);
+                        cancel();
+                        detonateAncientGadaShockwave(player, player.getLocation());
+                    }
+                }
+            }.runTaskTimer(plugin, 1L, 1L);
+        }, dropDelay);
+    }
+
+    private void detonateAncientGadaShockwave(Player caster, Location center) {
+        FileConfiguration cfg = plugin.getConfig();
+        double radius = cfg.getDouble("ancient-gada.slam.radius", 8.0);
+        double damage = cfg.getDouble("ancient-gada.slam.damage-hearts", 5.0) * 2.0;
+
+        World world = center.getWorld();
+        if (world == null) return;
+
+        world.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 2.0f, 0.6f);
+        world.playSound(center, Sound.ENTITY_WARDEN_SONIC_BOOM, 1.2f, 0.8f);
+
+        Particle.DustOptions gray = new Particle.DustOptions(Color.fromRGB(145, 145, 145), 1.8f);
+        for (int i = 0; i < 36; i++) {
+            double angle = (2 * Math.PI * i) / 36.0;
+            Location pLoc = center.clone().add(Math.cos(angle) * radius, 0.2, Math.sin(angle) * radius);
+            world.spawnParticle(Particle.EXPLOSION, pLoc, 1);
+            world.spawnParticle(Particle.DUST, pLoc, 4, 0.15, 0.15, 0.15, 0.02, gray);
+        }
+
+        for (Entity entity : world.getNearbyEntities(center, radius, radius, radius)) {
+            if (!(entity instanceof LivingEntity living) || entity.getUniqueId().equals(caster.getUniqueId())) continue;
+            applyAbilityDamage(living, caster, damage, 1.1, false);
+        }
+    }
+
+    private void triggerAncientGadaFreeze(Player caster) {
+        FileConfiguration cfg = plugin.getConfig();
+        String cdSlot = "ancient_gada_freeze";
+        if (cooldownManager.isOnCooldown(caster, cdSlot)) {
+            caster.sendMessage("§cAncient Gada Freeze cooldown: §e" + cooldownManager.getRemainingSeconds(caster, cdSlot) + "s");
+            return;
+        }
+
+        int cd = cfg.getInt("ancient-gada.freeze.cooldown-seconds", 18);
+        cooldownManager.startCooldown(caster, cdSlot, cd, "§6§lAncient Gada §7- §fStun Lock", BarColor.PURPLE);
+
+        double radius = cfg.getDouble("ancient-gada.freeze.radius", 7.0);
+        long durationMs = (long) (cfg.getDouble("ancient-gada.freeze.duration-seconds", 3.0) * 1000L);
+        long until = System.currentTimeMillis() + durationMs;
+
+        caster.getWorld().playSound(caster.getLocation(), Sound.BLOCK_ANVIL_LAND, 1.5f, 0.5f);
+        Particle.DustOptions gray = new Particle.DustOptions(Color.fromRGB(130, 130, 130), 1.6f);
+        caster.getWorld().spawnParticle(Particle.DUST, caster.getLocation().add(0, 0.6, 0), 45, radius * 0.5, 0.5, radius * 0.5, 0.03, gray);
+
+        String victimMsg = cfg.getString("ancient-gada.freeze.victim-msg", "&c&lAncient Gada ne tumhe 3s ke liye lock kar diya!");
+        for (Entity entity : caster.getWorld().getNearbyEntities(caster.getLocation(), radius, radius, radius)) {
+            if (!(entity instanceof Player target) || target.getUniqueId().equals(caster.getUniqueId())) continue;
+            gadaFrozenUntilMs.put(target.getUniqueId(), Math.max(gadaFrozenUntilMs.getOrDefault(target.getUniqueId(), 0L), until));
+            target.sendMessage(LegacyComponentSerializer.legacyAmpersand().deserialize(victimMsg));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFrozenMove(PlayerMoveEvent event) {
+        UUID uuid = event.getPlayer().getUniqueId();
+        Long until = gadaFrozenUntilMs.get(uuid);
+        if (until == null) return;
+
+        if (System.currentTimeMillis() >= until) {
+            gadaFrozenUntilMs.remove(uuid);
+            return;
+        }
+
+        Location from = event.getFrom();
+        Location to = event.getTo();
+        if (to != null && (from.getX() != to.getX() || from.getY() != to.getY() || from.getZ() != to.getZ())) {
+            Location lock = from.clone();
+            lock.setYaw(to.getYaw());
+            lock.setPitch(to.getPitch());
+            event.setTo(lock);
+        }
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = false)
     public void onWeaponHit(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player attacker)) return;
@@ -277,12 +503,46 @@ public class WeaponListener implements Listener {
         String weaponId = resolveAttackerWeaponId(attacker);
         if (weaponId == null) return;
 
-        ConfigurationSection weaponSec = plugin.getConfig().getConfigurationSection("weapons." + weaponId);
-        if (weaponSec == null) return;
-
         World world = target.getWorld();
         Location hitLoc = target.getLocation().add(0, 1.1, 0);
         Vector toTarget = target.getLocation().toVector().subtract(attacker.getLocation().toVector());
+
+        // Ancient Gada: gray hit particles + sound + passive every 10th hit TP & smash
+        if (weaponId.equals("ancient_gada")) {
+            FileConfiguration cfg = plugin.getConfig();
+            Particle.DustOptions gray = new Particle.DustOptions(Color.fromRGB(145, 145, 145), 1.85f);
+            spawnWeaponSlash(world, hitLoc, toTarget, SlashShape.OVERHEAD_CLEAVE, gray, Particle.SMOKE);
+            world.playSound(hitLoc, parseSound(cfg.getString("ancient-gada.hit-sound"), Sound.ITEM_MACE_SMASH_GROUND), 1.25f, 0.85f);
+
+            UUID attackerId = attacker.getUniqueId();
+            if (gadaAerialBonus.remove(attackerId) && attacker.getFallDistance() > 1.0f) {
+                double mult = cfg.getDouble("ancient-gada.passive.drop-damage-multiplier", 1.5);
+                event.setDamage(event.getDamage() * mult);
+                world.playSound(hitLoc, Sound.ITEM_MACE_SMASH_GROUND_HEAVY, 1.8f, 0.9f);
+                world.spawnParticle(Particle.DUST, hitLoc, 26, 0.6, 0.5, 0.6, 0.08, gray);
+                return;
+            }
+
+            int everyHits = Math.max(1, cfg.getInt("ancient-gada.passive.every-hits", 10));
+            double tpHeight = cfg.getDouble("ancient-gada.passive.tp-height", 8.0);
+            int count = gadaHitCounter.getOrDefault(attackerId, 0) + 1;
+            if (count >= everyHits) {
+                gadaHitCounter.put(attackerId, 0);
+                Location above = target.getLocation().clone().add(0, tpHeight, 0);
+                attacker.teleport(above);
+                attacker.setFallDistance((float) tpHeight);
+                attacker.setVelocity(new Vector(0, -1.6, 0));
+                gadaAerialBonus.add(attackerId);
+                world.playSound(above, Sound.ENTITY_ENDERMAN_TELEPORT, 1.2f, 0.8f);
+                world.spawnParticle(Particle.DUST, above, 20, 0.4, 0.4, 0.4, 0.05, gray);
+            } else {
+                gadaHitCounter.put(attackerId, count);
+            }
+            return;
+        }
+
+        ConfigurationSection weaponSec = plugin.getConfig().getConfigurationSection("weapons." + weaponId);
+        if (weaponSec == null) return;
 
         switch (weaponId) {
             case "ruby_blade" -> {
@@ -664,67 +924,49 @@ public class WeaponListener implements Listener {
 
     private boolean runVoidRiftTargetOnly(Player player, ConfigurationSection sec, String path) {
         double range = sec.getDouble(path + ".range", 12.0);
-        int durationTicks;
-        if (sec.contains(path + ".void-duration-seconds")) {
-            durationTicks = Math.max(20, (int) Math.round(sec.getDouble(path + ".void-duration-seconds") * 20.0));
-        } else {
-            durationTicks = Math.max(20, sec.getInt(path + ".void-duration-ticks", 60));
-        }
-
-        RayTraceResult ray = player.getWorld().rayTraceEntities(
-                player.getEyeLocation(),
-                player.getEyeLocation().getDirection(),
-                range,
-                0.85,
-                entity -> entity instanceof LivingEntity && !entity.getUniqueId().equals(player.getUniqueId())
-        );
-        if (ray == null || !(ray.getHitEntity() instanceof LivingEntity target)) {
+        LivingEntity target = findClosestTarget(player, range);
+        if (target == null) {
             failNoTargets(player);
             return false;
         }
 
+        int durationTicks = sec.contains(path + ".void-duration-seconds")
+                ? Math.max(20, (int) Math.round(sec.getDouble(path + ".void-duration-seconds") * 20.0))
+                : Math.max(20, sec.getInt(path + ".duration-ticks", 100));
+        double damage = sec.getDouble(path + ".damage", 6.0);
+
+        Location prevLoc = target.getLocation().clone();
+        voidReturnLocs.put(target.getUniqueId(), prevLoc);
+
         World world = target.getWorld();
-        Location prevTargetLoc = target.getLocation().clone();
-        Location voidLoc = new Location(world, 0.0, -150.0, 0.0);
-
-        voidReturnLocs.put(target.getUniqueId(), prevTargetLoc);
+        Location voidLoc = prevLoc.clone().add(0, -18.0, 0);
         target.teleport(voidLoc);
-        world.playSound(prevTargetLoc, Sound.ENTITY_ENDERMAN_SCREAM, 1.15f, 0.65f);
-        world.spawnParticle(Particle.PORTAL, prevTargetLoc.clone().add(0, 1, 0), 80, 0.9, 0.9, 0.9, 0.2);
+        world.spawnParticle(Particle.PORTAL, prevLoc.clone().add(0, 1.0, 0), 35, 0.5, 0.7, 0.5, 0.15);
+        world.playSound(prevLoc, Sound.ENTITY_ENDERMAN_TELEPORT, 1.1f, 0.6f);
 
-        new BukkitRunnable() {
-            int tick = 0;
-
-            @Override
-            public void run() {
-                if (!target.isValid() || target.isDead()) {
-                    cancel();
-                    return;
-                }
-                if (tick >= durationTicks) {
-                    voidReturnLocs.remove(target.getUniqueId());
-                    target.teleport(prevTargetLoc);
-                    target.setFallDistance(0f);
-                    world.playSound(prevTargetLoc, Sound.ENTITY_ENDERMAN_TELEPORT, 1.15f, 1.35f);
-                    world.spawnParticle(Particle.PORTAL, prevTargetLoc.clone().add(0, 1, 0), 50, 0.7, 0.7, 0.7, 0.15);
-                    cancel();
-                    return;
-                }
-                tick += 5;
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            voidReturnLocs.remove(target.getUniqueId());
+            if (target.isValid() && !target.isDead()) {
+                target.teleport(prevLoc);
+                applyAbilityDamage(target, player, damage, 0.25, false);
+                world.spawnParticle(Particle.REVERSE_PORTAL, prevLoc.clone().add(0, 1.0, 0), 30, 0.5, 0.7, 0.5, 0.12);
             }
-        }.runTaskTimer(plugin, 0L, 5L);
+        }, durationTicks);
         return true;
     }
 
-    private boolean runGenericAbility(Player player, ConfigurationSection sec, String path, String type, boolean allowDash) {
-        double range = sec.getDouble(path + ".range", 5.0);
+    private boolean runGenericAbility(Player player, ConfigurationSection sec, String path, String type, boolean primary) {
+        double range = sec.getDouble(path + ".range", 6.0);
         List<LivingEntity> targets = getTargets(player, range);
         if (targets.isEmpty()) {
             failNoTargets(player);
             return false;
         }
-        double damage = sec.getDouble(path + ".damage", 6.0);
-        double kb = sec.getDouble(path + ".knockback", 0.35);
+        double damage = sec.getDouble(path + ".damage", 5.0);
+        double kb = sec.getDouble(path + ".knockback", primary ? 0.45 : 0.65);
+        Location center = player.getLocation().add(0, 1.0, 0);
+        player.getWorld().spawnParticle(Particle.CLOUD, center, 40, range * 0.35, 0.5, range * 0.35, 0.05);
+        player.getWorld().playSound(center, parseSound(sec.getString(path + ".sound"), Sound.ENTITY_GENERIC_EXPLODE), 1.0f, 1.0f);
         for (LivingEntity living : targets) {
             applyAbilityDamage(living, player, damage, kb, false);
         }
@@ -733,7 +975,7 @@ public class WeaponListener implements Listener {
 
     private List<LivingEntity> getTargets(Player player, double range) {
         List<LivingEntity> list = new ArrayList<>();
-        for (Entity e : player.getNearbyEntities(range, range, range)) {
+        for (Entity e : player.getWorld().getNearbyEntities(player.getLocation(), range, range, range)) {
             if (e instanceof LivingEntity living && !e.getUniqueId().equals(player.getUniqueId())) {
                 list.add(living);
             }
@@ -742,15 +984,24 @@ public class WeaponListener implements Listener {
     }
 
     private LivingEntity findClosestTarget(Player player, double range) {
+        RayTraceResult trace = player.getWorld().rayTraceEntities(
+                player.getEyeLocation(),
+                player.getEyeLocation().getDirection(),
+                range,
+                0.75,
+                e -> e instanceof LivingEntity && !e.getUniqueId().equals(player.getUniqueId())
+        );
+        if (trace != null && trace.getHitEntity() instanceof LivingEntity hit) {
+            return hit;
+        }
         LivingEntity best = null;
         double bestDist = range * range;
-        for (Entity e : player.getNearbyEntities(range, range, range)) {
-            if (e instanceof LivingEntity living && !e.getUniqueId().equals(player.getUniqueId())) {
-                double d = e.getLocation().distanceSquared(player.getLocation());
-                if (d < bestDist) {
-                    bestDist = d;
-                    best = living;
-                }
+        for (Entity e : player.getWorld().getNearbyEntities(player.getLocation(), range, range, range)) {
+            if (!(e instanceof LivingEntity living) || e.getUniqueId().equals(player.getUniqueId())) continue;
+            double d = e.getLocation().distanceSquared(player.getLocation());
+            if (d < bestDist) {
+                bestDist = d;
+                best = living;
             }
         }
         return best;
