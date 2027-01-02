@@ -1,3 +1,7 @@
+# ------------------------------------------------------------
+#  XWEAPONS - IMORTAL SMP CONFIGURATION
+# ------------------------------------------------------------
+
 settings:
   default-cooldown: 10
   bossbar-enabled: true
@@ -11,23 +15,15 @@ settings:
 weapons:
   ruby_blade:
     enabled: true
+    model-data: 1001
     custom-model-data: 1001
     item-model: "minecraft:ruby_blade"
     name: "&c&lRuby Blade"
     material: NETHERITE_SWORD
     lore:
       - "&7Forged from ancient ruby energy."
-      - ""
-      - "&c&lPASSIVE · CRIMSON EDGE"
-      - "&820% chance &8· &f1.25x DMG &8+ Burn &8+ X-Slash"
-      - ""
-      - "&c&l[F] CRIMSON SHOCKWAVE"
-      - "&810s CD &8· &f6.0 True DMG &8· &f5.5m"
-      - "&7Crimson burst + airborne dash trail & slam."
-      - ""
-      - "&4&l[SHIFT+F] RUBY SLAM"
-      - "&816s CD &8· &f7.0 True DMG &8· &f6.5m"
-      - "&7Heavy knockback slam with soulfire."
+      - "&c[F] Crimson Shockwave &8• &f6.0 DMG"
+      - "&4[SHIFT+F] Ruby Slam &8• &f7.0 DMG"
     passive:
       enabled: true
       chance-percent: 20.0
@@ -36,61 +32,43 @@ weapons:
       display-name: "&cCrimson Shockwave"
       type: RUBY_SHOCKWAVE
       enabled: true
+      cooldown-seconds: 10
       damage: 6.0
       knockback: 0.45
       range: 5.5
-      cooldown: 10
-      particle-count: 180
+      particle-count: 110
       sound: ENTITY_GENERIC_EXPLODE
-      sound-volume: 1.2
-      sound-pitch: 0.75
     second-ability:
       display-name: "&4Ruby Slam"
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
       type: SLAM
+      cooldown-seconds: 16
       damage: 7.0
       knockback: 0.9
       range: 6.5
-      cooldown: 16
-      particle: SOUL_FIRE_FLAME
-      particle-count: 85
       sound: ENTITY_WARDEN_SONIC_BOOM
-      sound-volume: 1.1
-      sound-pitch: 1.0
     dash:
       enabled: true
       speed: 1.55
       y-boost: 0.42
-      cooldown: 6
+      cooldown-seconds: 6
       damage-on-hit: 5.0
       knockback: 0.55
       hit-radius: 2.4
       max-ticks: 28
-      trail-particle: DUST
-      land-particle: EXPLOSION
-      launch-sound: ENTITY_ENDER_DRAGON_FLAP
-      land-sound: ENTITY_GENERIC_EXPLODE
 
   frost_scythe:
     enabled: true
+    model-data: 1002
     custom-model-data: 1002
     item-model: "minecraft:frost_scythe"
     name: "&b&lFrost Scythe"
     material: NETHERITE_SWORD
     lore:
       - "&7Chills enemies on every strike."
-      - ""
-      - "&b&lPASSIVE · PERMAFROST"
-      - "&825% chance &8· &f1.5x DMG &8+ Freeze &8+ X-Slash"
-      - ""
-      - "&b&l[F] GLACIAL DASH"
-      - "&812s CD &8· &f5.5 True DMG &8· &fParticles Only"
-      - "&7Dash forward leaving frost particle trail (no blocks)."
-      - ""
-      - "&3&l[SHIFT+F] FROST DOMAIN"
-      - "&814s CD &8· &f4.0 DMG/s &8· &f6.0m"
-      - "&7Ice ground + sparse snow: Blindness V, Slowness V."
+      - "&b[F] Glacial Dash &8• &f5.5 DMG"
+      - "&3[SHIFT+F] Frost Domain &8• &f4.0 DMG/s"
     passive:
       enabled: true
       chance-percent: 25.0
@@ -100,43 +78,33 @@ weapons:
       display-name: "&bGlacial Dash"
       type: FROST_DASH
       enabled: true
+      cooldown-seconds: 12
       damage: 5.5
       knockback: 0.35
       speed: 1.55
       duration-ticks: 18
       range: 6.0
-      cooldown: 12
     second-ability:
       display-name: "&3Frost Domain"
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
       type: FROST_DOMAIN
+      cooldown-seconds: 14
       range: 6.0
       damage-per-second: 4.0
       duration-seconds: 6
-      cooldown: 14
-    dash:
-      enabled: false
 
   storm_axe:
     enabled: true
+    model-data: 1003
     custom-model-data: 1003
     item-model: "minecraft:storm_axe"
     name: "&e&lStorm Axe"
     material: NETHERITE_AXE
     lore:
       - "&7Calls thunderous force on impact."
-      - ""
-      - "&e&lPASSIVE · ARC STRIKE"
-      - "&822% bolt chance &8· &f+2.0 True DMG &8· &f1.3x"
-      - ""
-      - "&e&l[F] FALLING STORM AXE"
-      - "&814s CD &8· &f6.5 True DMG &8· &f12.0m"
-      - "&7Natural angled axe drop + lightning impact."
-      - ""
-      - "&6&l[SHIFT+F] AIR PULL & LAUNCH"
-      - "&820s CD &8· &f7.0 True DMG &8· &f8.0m"
-      - "&7Pulls foes inward, then blasts them skyward."
+      - "&e[F] Falling Storm Axe &8• &f6.5 DMG"
+      - "&6[SHIFT+F] Air Pull & Launch &8• &f7.0 DMG"
     passive:
       enabled: true
       chance-percent: 22.0
@@ -147,60 +115,39 @@ weapons:
       display-name: "&eFalling Storm Axe"
       type: AXE_DROP
       enabled: true
+      cooldown-seconds: 14
       damage: 6.5
       knockback: 0.6
       range: 12.0
-      cooldown: 14
       drop-height: 9.0
       drop-ticks: 18
-      item-model: "minecraft:storm_axe"
-      particle: ELECTRIC_SPARK
-      particle-count: 70
       sound: ENTITY_LIGHTNING_BOLT_THUNDER
-      sound-volume: 1.1
-      sound-pitch: 1.0
     second-ability:
       display-name: "&6Air Pull & Launch"
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
       type: PULL_AND_LAUNCH
+      cooldown-seconds: 20
       damage: 7.0
       knockback: 0.35
       range: 8.0
-      cooldown: 20
       pull-ticks: 25
       pull-speed: 0.28
       launch-power: 2.2
       launch-y: 0.85
-      particle: ELECTRIC_SPARK
-      particle-count: 80
-      pull-sound: ENTITY_ALLAY_AMBIENT_WITHOUT_ITEM
       sound: ENTITY_LIGHTNING_BOLT_IMPACT
-      sound-volume: 1.1
-      sound-pitch: 1.0
-    dash:
-      enabled: false
 
   void_dagger:
     enabled: true
+    model-data: 1004
     custom-model-data: 1004
     item-model: "minecraft:void_dagger"
     name: "&5&lVoid Dagger"
     material: NETHERITE_SWORD
     lore:
       - "&7Strikes from the shadows."
-      - ""
-      - "&5&lPASSIVE · SHADOW BACKSTAB"
-      - "&830% back-hit &8· &f1.4x DMG &8+ 1m Pull"
-      - "&7Void/black X-slash particles + sound on hit."
-      - ""
-      - "&5&l[F] VOID PULSE"
-      - "&87s CD &8· &f6.0 True DMG &8· &f7.0m (No Aim)"
-      - "&7Hits all nearby enemies in radius."
-      - ""
-      - "&d&l[SHIFT+F] VOID RIFT SAVE"
-      - "&818s CD &8· &fEnemy TP (0,-150,0) &8· &f2♥"
-      - "&7Saves lethal target at 2 hearts & returns."
+      - "&5[F] Void Pulse &8• &f6.0 DMG"
+      - "&d[SHIFT+F] Void Rift Save &8• &fVoid TP"
     passive:
       enabled: true
       chance-percent: 30.0
@@ -210,18 +157,16 @@ weapons:
       display-name: "&5Void Pulse"
       type: VOID_PULSE
       enabled: true
+      cooldown-seconds: 7
       damage: 6.0
       knockback: 0.3
       range: 7.0
-      cooldown: 7
     second-ability:
       display-name: "&dVoid Rift Save"
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
       type: VOID_RIFT_SAVE
+      cooldown-seconds: 18
       range: 12.0
-      save-health: 4.0
-      void-duration-ticks: 80
-      cooldown: 18
-    dash:
-      enabled: false
+      void-duration-seconds: 3.0
+      void-duration-ticks: 60
