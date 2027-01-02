@@ -66,28 +66,42 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
                 if (sec != null && !sec.getBoolean("enabled", true)) continue;
 
                 ItemStack weaponItem = GiveWeaponCommand.createWeapon(plugin, weaponId);
+                if (weaponItem == null) {
+                    weaponItem = plugin.createWeaponItem(weaponId);
+                }
                 if (weaponItem != null) {
                     inv.setItem(slot++, weaponItem);
                 }
             }
         }
 
-        ConfigurationSection gadaSec = plugin.getConfig().getConfigurationSection("ancient-gada");
-        if (slot < 17 && (gadaSec == null || gadaSec.getBoolean("enabled", true))) {
-            ItemStack gadaItem = GiveWeaponCommand.createWeapon(plugin, "ancient_gada");
+        // Ancient Gada (always show unless ancient-gada.enabled is false)
+        boolean gadaEnabled = plugin.getConfig().getBoolean("ancient-gada.enabled", true);
+        if (gadaEnabled) {
+            ItemStack gadaItem = null;
+            if (plugin.getWeaponListener() != null) {
+                gadaItem = plugin.getWeaponListener().createAncientGada();
+            }
+            if (gadaItem == null) {
+                gadaItem = GiveWeaponCommand.createWeapon(plugin, "ancient_gada");
+            }
             if (gadaItem != null) {
-                inv.setItem(slot++, gadaItem);
+                inv.setItem(slot < 17 ? slot++ : 19, gadaItem);
             }
         }
 
-        ConfigurationSection drillerSec = plugin.getConfig().getConfigurationSection("driller");
-        if (slot < 17 && (drillerSec == null || drillerSec.getBoolean("enabled", true))) {
-            ItemStack drillerItem = GiveWeaponCommand.createWeapon(plugin, "driller");
-            if (drillerItem == null && plugin.getWeaponListener() != null) {
+        // Driller Pickaxe (always show unless driller.enabled is false)
+        boolean drillerEnabled = plugin.getConfig().getBoolean("driller.enabled", true);
+        if (drillerEnabled) {
+            ItemStack drillerItem = null;
+            if (plugin.getWeaponListener() != null) {
                 drillerItem = plugin.getWeaponListener().createDriller();
             }
+            if (drillerItem == null) {
+                drillerItem = GiveWeaponCommand.createWeapon(plugin, "driller");
+            }
             if (drillerItem != null) {
-                inv.setItem(slot++, drillerItem);
+                inv.setItem(slot < 17 ? slot++ : 20, drillerItem);
             }
         }
 
