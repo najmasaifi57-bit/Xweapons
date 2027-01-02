@@ -18,14 +18,31 @@ settings:
 ancient-gada:
   enabled: true
   material: MACE
+  item-model: "minecraft:ancient_gada"
   name: "&6&lAncient Gada"
   custom-model-data: 1005
   hit-sound: ITEM_MACE_SMASH_GROUND
   lore:
-    - "&7Hanuman Ji ki divya Gada."
-    - "&6[F] &6&lSky Slam &8• &f5.0 Hearts AoE &8(&f12s&8)"
-    - "&6[SHIFT+F] &6&lStun Lock &8• &f3s Freeze &8(&f18s&8)"
-    - "&e[PASSIVE] &e&lAerial Smash &8• &fHar 10th hit pe 8m TP"
+    - "&7&oHanuman Ji ki divya Gada carrying"
+    - "&7&othe fury of an ancient sky-breaker."
+    - ""
+    - "&e&lAERIAL SMASH"
+    - "&8[&7PASSIVE&8]"
+    - "&7Every 10th hit teleports you 8m above"
+    - "&7and slams down with bonus drop damage."
+    - "&8EFFECTS: &fTeleport & Smash &8| &fMULT: &f1.5x"
+    - ""
+    - "&6&lSKY SLAM"
+    - "&8⏱ &f12s &8• &b&l[OFFHAND]"
+    - "&7Launch 50 blocks into the sky and crash"
+    - "&7down to detonate a lethal shockwave."
+    - "&8EFFECTS: &fShockwave &8| &fDMG: &f5.0 Hearts &8| &fRADIUS: &f8.0m"
+    - ""
+    - "&d&lSTUN LOCK"
+    - "&8⏱ &f18s &8• &d&l[OFFHAND + CROUCH]"
+    - "&7Lock nearby enemies in place with a"
+    - "&7heavy anvil pulse and warning siren."
+    - "&8EFFECTS: &fFreeze &8| &fDURATION: &f3.0s &8| &fRADIUS: &f7.0m"
   slam:
     cooldown-seconds: 12
     launch-height: 50.0
@@ -64,10 +81,26 @@ weapons:
     name: "&c&lRuby Blade"
     material: NETHERITE_SWORD
     lore:
-      - "&7Forged from ancient ruby energy."
-      - "&c[F] &c&lCrimson Shockwave &8• &f6.0 DMG &8(&f5.5m, 10s&8)"
-      - "&4[SHIFT+F] &4&lRuby Slam &8• &f7.0 DMG &8(&f6.5m, 16s&8)"
-      - "&c[PASSIVE] &c&lInfernal Edge &8• &f20% (1.25x)"
+      - "&7&oForged from ancient ruby energy"
+      - "&7&owith scorching crimson strikes."
+      - ""
+      - "&c&lINFERNAL EDGE"
+      - "&8[&7PASSIVE&8]"
+      - "&7Ignites targets and deals bonus"
+      - "&7critical damage on hit."
+      - "&8EFFECTS: &fIgnite &8| &fCHANCE: &f20% &8| &fMULT: &f1.25x"
+      - ""
+      - "&c&lCRIMSON SHOCKWAVE"
+      - "&8⏱ &f10s &8• &c&l[OFFHAND]"
+      - "&7Unleash a crimson blast and dense"
+      - "&7dash trail through nearby foes."
+      - "&8EFFECTS: &fShockwave & Dash &8| &fDMG: &f6.0 &8| &fRANGE: &f5.5m"
+      - ""
+      - "&4&lRUBY SLAM"
+      - "&8⏱ &f16s &8• &4&l[OFFHAND + CROUCH]"
+      - "&7Smash the ground with heavy knockback"
+      - "&7and resonant sonic force."
+      - "&8EFFECTS: &fSlam &8| &fDMG: &f7.0 &8| &fRANGE: &f6.5m"
     passive:
       enabled: true
       chance-percent: 20.0
@@ -113,10 +146,26 @@ weapons:
     name: "&b&lFrost Scythe"
     material: NETHERITE_SWORD
     lore:
-      - "&7Chills enemies on every strike."
-      - "&b[F] &b&lGlacial Dash &8• &f5.5 DMG &8(&f6.0m, 12s&8)"
-      - "&3[SHIFT+F] &3&lFrost Domain &8• &f4.0 DMG/s &8(&f6s, 14s&8)"
-      - "&b[PASSIVE] &b&lPermafrost &8• &f25% (1.5x + Freeze)"
+      - "&7&oChills enemies on every strike"
+      - "&7&owith biting glacial arcs."
+      - ""
+      - "&b&lPERMAFROST"
+      - "&8[&7PASSIVE&8]"
+      - "&7Applies deep freeze ticks and"
+      - "&7amplifies melee strike damage."
+      - "&8EFFECTS: &fFreeze &8| &fCHANCE: &f25% &8| &fMULT: &f1.5x"
+      - ""
+      - "&b&lGLACIAL DASH"
+      - "&8⏱ &f12s &8• &b&l[OFFHAND]"
+      - "&7Surge forward in a frost trail,"
+      - "&7slicing enemies along your path."
+      - "&8EFFECTS: &fDash &8| &fDMG: &f5.5 &8| &fRANGE: &f6.0m"
+      - ""
+      - "&3&lFROST DOMAIN"
+      - "&8⏱ &f14s &8• &3&l[OFFHAND + CROUCH]"
+      - "&7Turn the ground into packed ice,"
+      - "&7blinding and slowing targets inside."
+      - "&8EFFECTS: &fDomain &8| &fDPS: &f4.0 &8| &fDURATION: &f6.0s"
     passive:
       enabled: true
       chance-percent: 25.0
@@ -153,10 +202,26 @@ weapons:
     name: "&e&lStorm Axe"
     material: NETHERITE_AXE
     lore:
-      - "&7Calls thunderous force on impact."
-      - "&e[F] &e&lFalling Storm Axe &8• &f6.5 DMG &8(&f12m, 14s&8)"
-      - "&6[SHIFT+F] &6&lAir Pull & Launch &8• &f7.0 DMG &8(&f8m, 20s&8)"
-      - "&e[PASSIVE] &e&lThunderstrike &8• &f22% Bolt (+2.0 DMG)"
+      - "&7&oCalls thunderous force on impact"
+      - "&7&owith overhead lightning cleaves."
+      - ""
+      - "&e&lTHUNDERSTRIKE"
+      - "&8[&7PASSIVE&8]"
+      - "&7Chance to call down lightning"
+      - "&7bolts and boost cleave damage."
+      - "&8EFFECTS: &fLightning &8| &fCHANCE: &f22% &8| &fMULT: &f1.3x"
+      - ""
+      - "&e&lFALLING STORM AXE"
+      - "&8⏱ &f14s &8• &e&l[OFFHAND]"
+      - "&7Drop a massive axe from above onto"
+      - "&7your target with a thunder strike."
+      - "&8EFFECTS: &fSkyfall &8| &fDMG: &f6.5 &8| &fRANGE: &f12.0m"
+      - ""
+      - "&6&lAIR PULL & LAUNCH"
+      - "&8⏱ &f20s &8• &6&l[OFFHAND + CROUCH]"
+      - "&7Pull nearby foes inward with static"
+      - "&7and launch them skyward."
+      - "&8EFFECTS: &fPull & Launch &8| &fDMG: &f7.0 &8| &fRANGE: &f8.0m"
     passive:
       enabled: true
       chance-percent: 22.0
@@ -200,10 +265,26 @@ weapons:
     name: "&5&lVoid Dagger"
     material: NETHERITE_SWORD
     lore:
-      - "&7Strikes from the shadows."
-      - "&5[F] &5&lVoid Pulse &8• &f6.0 DMG &8(&f7m, 7s&8)"
-      - "&d[SHIFT+F] &d&lVoid Rift Save &8• &f3s Void TP &8(&f18s&8)"
-      - "&5[PASSIVE] &5&lShadow Pull &8• &f30% (1.4x + Pull)"
+      - "&7&oStrikes from the shadows"
+      - "&7&owith rapid void-rift slashes."
+      - ""
+      - "&5&lSHADOW PULL"
+      - "&8[&7PASSIVE&8]"
+      - "&7Pulls flanked targets closer and"
+      - "&7multiplies shadow hit damage."
+      - "&8EFFECTS: &fPull &8| &fCHANCE: &f30% &8| &fMULT: &f1.4x"
+      - ""
+      - "&5&lVOID PULSE"
+      - "&8⏱ &f7s &8• &5&l[OFFHAND]"
+      - "&7Emit a dark rift pulse that tears"
+      - "&7through nearby enemies."
+      - "&8EFFECTS: &fPulse &8| &fDMG: &f6.0 &8| &fRANGE: &f7.0m"
+      - ""
+      - "&d&lVOID RIFT SAVE"
+      - "&8⏱ &f18s &8• &d&l[OFFHAND + CROUCH]"
+      - "&7Banish a target into the void for"
+      - "&73 seconds before returning them."
+      - "&8EFFECTS: &fVoid TP &8| &fDURATION: &f3.0s &8| &fRANGE: &f12.0m"
     passive:
       enabled: true
       chance-percent: 30.0
