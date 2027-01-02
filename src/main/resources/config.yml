@@ -1,6 +1,11 @@
 settings:
   default-cooldown: 10
   prevent-gui-theft: true
+  blocked-regions:
+    enabled: true
+    regions:
+      - "spawn"
+    message: "&cTum %region% region ke andar weapon abilities use nahi kar sakte!"
   messages:
     no-permission: "&cNo permission."
     reloaded: "&aXweapons config reloaded."
