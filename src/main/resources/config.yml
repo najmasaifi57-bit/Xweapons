@@ -1,5 +1,9 @@
 # ------------------------------------------------------------
-#  XWEAPONS - IMORTAL SMP CONFIGURATION
+#  XWEAPONS - IMMORTAL SMP CONFIGURATION
+#  Quick Edit Guide:
+#  - names / lore: '&' color codes
+#  - cooldowns / damage / range: numbers only
+#  - driller: normal NETHERITE_PICKAXE (no item-model override)
 # ------------------------------------------------------------
 
 settings:
@@ -13,36 +17,49 @@ settings:
     claimed: "&aClaimed %weapon%."
 
 # ------------------------------------------------------------
+#  DRILLER (NORMAL PICKAXE - 3X3 MINING)
+# ------------------------------------------------------------
+driller:
+  enabled: true
+  material: NETHERITE_PICKAXE
+  custom-model-data: 0
+  name: "&6&l✦ THE IMMORTAL DRILLER ✦"
+  lore:
+    - "&7&oHeavy-duty 3x3 mining pickaxe."
+    - "&7&oNo active ability."
+    - ""
+    - "&6&l3X3 BREACH &8• &a+$2/block &7+ rarity bonus"
+  economy:
+    enabled: true
+    base-per-block: 2.0
+    payout-actionbar: "&a+$%.2f &7(Driller 3x3)"
+    rarity-multipliers:
+      default: 1.0
+      common: 1.25
+      uncommon: 1.75
+      rare: 3.0
+      mythic: 5.0
+
+# ------------------------------------------------------------
 #  ANCIENT GADA (HANUMAN MACE)
 # ------------------------------------------------------------
 ancient-gada:
   enabled: true
   material: MACE
   item-model: "minecraft:ancient_gada"
-  name: "&6&lAncient Gada"
   custom-model-data: 1005
+  name: "&6&l✦ ANCIENT GADA OF HANUMAN ✦"
   hit-sound: ITEM_MACE_SMASH_GROUND
   lore:
     - "&7&oHanuman Ji ki divya Gada carrying"
     - "&7&othe fury of an ancient sky-breaker."
     - ""
-    - "&e&lAERIAL SMASH"
-    - "&8[&7PASSIVE&8]"
-    - "&7Every 10th hit teleports you 8m above"
-    - "&7and slams down with bonus drop damage."
-    - "&8EFFECTS: &fTeleport & Smash &8| &fMULT: &f1.5x"
-    - ""
-    - "&6&lSKY SLAM"
-    - "&8⏱ &f12s &8• &b&l[OFFHAND]"
-    - "&7Launch 50 blocks into the sky and crash"
-    - "&7down to detonate a lethal shockwave."
-    - "&8EFFECTS: &fShockwave &8| &fDMG: &f5.0 Hearts &8| &fRADIUS: &f8.0m"
-    - ""
-    - "&d&lSTUN LOCK"
-    - "&8⏱ &f18s &8• &d&l[OFFHAND + CROUCH]"
-    - "&7Lock nearby enemies in place with a"
-    - "&7heavy anvil pulse and warning siren."
-    - "&8EFFECTS: &fFreeze &8| &fDURATION: &f3.0s &8| &fRADIUS: &f7.0m"
+    - "&e&lAERIAL SMASH &8[&7PASSIVE&8]"
+    - "&7Every 10th hit TP +8m &8| &f1.5x DMG"
+    - "&6&lSKY SLAM &8⏱ 12s &8• &b[OFFHAND]"
+    - "&750m launch &8| &f5.0 Hearts &8| &f8.0m"
+    - "&d&lSTUN LOCK &8⏱ 18s &8• &d[SHIFT+F]"
+    - "&73.0s freeze &8| &f7.0m"
   slam:
     cooldown-seconds: 12
     launch-height: 50.0
@@ -75,32 +92,16 @@ weapons:
   # ------------------------------------------------------------
   ruby_blade:
     enabled: true
+    material: NETHERITE_SWORD
+    item-model: "minecraft:ruby_blade"
     model-data: 1001
     custom-model-data: 1001
-    item-model: "minecraft:ruby_blade"
-    name: "&c&lRuby Blade"
-    material: NETHERITE_SWORD
+    name: "&c&l✦ CRIMSON RUBY BLADE ✦"
     lore:
-      - "&7&oForged from ancient ruby energy"
-      - "&7&owith scorching crimson strikes."
-      - ""
-      - "&c&lINFERNAL EDGE"
-      - "&8[&7PASSIVE&8]"
-      - "&7Ignites targets and deals bonus"
-      - "&7critical damage on hit."
-      - "&8EFFECTS: &fIgnite &8| &fCHANCE: &f20% &8| &fMULT: &f1.25x"
-      - ""
-      - "&c&lCRIMSON SHOCKWAVE"
-      - "&8⏱ &f10s &8• &c&l[OFFHAND]"
-      - "&7Unleash a crimson blast and dense"
-      - "&7dash trail through nearby foes."
-      - "&8EFFECTS: &fShockwave & Dash &8| &fDMG: &f6.0 &8| &fRANGE: &f5.5m"
-      - ""
-      - "&4&lRUBY SLAM"
-      - "&8⏱ &f16s &8• &4&l[OFFHAND + CROUCH]"
-      - "&7Smash the ground with heavy knockback"
-      - "&7and resonant sonic force."
-      - "&8EFFECTS: &fSlam &8| &fDMG: &f7.0 &8| &fRANGE: &f6.5m"
+      - "&7&oForged from ancient ruby energy."
+      - "&c&lINFERNAL EDGE &8[PASSIVE] &f20% &8| &f1.25x"
+      - "&c&lCRIMSON SHOCKWAVE &8⏱ 10s &8• &f6.0 DMG &8| &f5.5m"
+      - "&4&lRUBY SLAM &8⏱ 16s &8• &f7.0 DMG &8| &f6.5m"
     passive:
       enabled: true
       chance-percent: 20.0
@@ -140,32 +141,16 @@ weapons:
   # ------------------------------------------------------------
   frost_scythe:
     enabled: true
+    material: NETHERITE_SWORD
+    item-model: "minecraft:frost_scythe"
     model-data: 1002
     custom-model-data: 1002
-    item-model: "minecraft:frost_scythe"
-    name: "&b&lFrost Scythe"
-    material: NETHERITE_SWORD
+    name: "&b&l✦ GLACIAL FROST SCYTHE ✦"
     lore:
-      - "&7&oChills enemies on every strike"
-      - "&7&owith biting glacial arcs."
-      - ""
-      - "&b&lPERMAFROST"
-      - "&8[&7PASSIVE&8]"
-      - "&7Applies deep freeze ticks and"
-      - "&7amplifies melee strike damage."
-      - "&8EFFECTS: &fFreeze &8| &fCHANCE: &f25% &8| &fMULT: &f1.5x"
-      - ""
-      - "&b&lGLACIAL DASH"
-      - "&8⏱ &f12s &8• &b&l[OFFHAND]"
-      - "&7Surge forward in a frost trail,"
-      - "&7slicing enemies along your path."
-      - "&8EFFECTS: &fDash &8| &fDMG: &f5.5 &8| &fRANGE: &f6.0m"
-      - ""
-      - "&3&lFROST DOMAIN"
-      - "&8⏱ &f14s &8• &3&l[OFFHAND + CROUCH]"
-      - "&7Turn the ground into packed ice,"
-      - "&7blinding and slowing targets inside."
-      - "&8EFFECTS: &fDomain &8| &fDPS: &f4.0 &8| &fDURATION: &f6.0s"
+      - "&7&oChills enemies on every strike."
+      - "&b&lPERMAFROST &8[PASSIVE] &f25% &8| &f1.5x"
+      - "&b&lGLACIAL DASH &8⏱ 12s &8• &f5.5 DMG &8| &f6.0m"
+      - "&3&lFROST DOMAIN &8⏱ 14s &8• &f4.0 DPS &8| &f6.0s"
     passive:
       enabled: true
       chance-percent: 25.0
@@ -196,32 +181,16 @@ weapons:
   # ------------------------------------------------------------
   storm_axe:
     enabled: true
+    material: NETHERITE_AXE
+    item-model: "minecraft:storm_axe"
     model-data: 1003
     custom-model-data: 1003
-    item-model: "minecraft:storm_axe"
-    name: "&e&lStorm Axe"
-    material: NETHERITE_AXE
+    name: "&e&l✦ THUNDERSTORM AXE ✦"
     lore:
-      - "&7&oCalls thunderous force on impact"
-      - "&7&owith overhead lightning cleaves."
-      - ""
-      - "&e&lTHUNDERSTRIKE"
-      - "&8[&7PASSIVE&8]"
-      - "&7Chance to call down lightning"
-      - "&7bolts and boost cleave damage."
-      - "&8EFFECTS: &fLightning &8| &fCHANCE: &f22% &8| &fMULT: &f1.3x"
-      - ""
-      - "&e&lFALLING STORM AXE"
-      - "&8⏱ &f14s &8• &e&l[OFFHAND]"
-      - "&7Drop a massive axe from above onto"
-      - "&7your target with a thunder strike."
-      - "&8EFFECTS: &fSkyfall &8| &fDMG: &f6.5 &8| &fRANGE: &f12.0m"
-      - ""
-      - "&6&lAIR PULL & LAUNCH"
-      - "&8⏱ &f20s &8• &6&l[OFFHAND + CROUCH]"
-      - "&7Pull nearby foes inward with static"
-      - "&7and launch them skyward."
-      - "&8EFFECTS: &fPull & Launch &8| &fDMG: &f7.0 &8| &fRANGE: &f8.0m"
+      - "&7&oCalls thunderous force on impact."
+      - "&e&lTHUNDERSTRIKE &8[PASSIVE] &f22% &8| &f1.3x"
+      - "&e&lFALLING STORM AXE &8⏱ 14s &8• &f6.5 DMG &8| &f12m"
+      - "&6&lAIR PULL & LAUNCH &8⏱ 20s &8• &f7.0 DMG &8| &f8m"
     passive:
       enabled: true
       chance-percent: 22.0
@@ -259,32 +228,16 @@ weapons:
   # ------------------------------------------------------------
   void_dagger:
     enabled: true
+    material: NETHERITE_SWORD
+    item-model: "minecraft:void_dagger"
     model-data: 1004
     custom-model-data: 1004
-    item-model: "minecraft:void_dagger"
-    name: "&5&lVoid Dagger"
-    material: NETHERITE_SWORD
+    name: "&5&l✦ SHADOW VOID DAGGER ✦"
     lore:
-      - "&7&oStrikes from the shadows"
-      - "&7&owith rapid void-rift slashes."
-      - ""
-      - "&5&lSHADOW PULL"
-      - "&8[&7PASSIVE&8]"
-      - "&7Pulls flanked targets closer and"
-      - "&7multiplies shadow hit damage."
-      - "&8EFFECTS: &fPull &8| &fCHANCE: &f30% &8| &fMULT: &f1.4x"
-      - ""
-      - "&5&lVOID PULSE"
-      - "&8⏱ &f7s &8• &5&l[OFFHAND]"
-      - "&7Emit a dark rift pulse that tears"
-      - "&7through nearby enemies."
-      - "&8EFFECTS: &fPulse &8| &fDMG: &f6.0 &8| &fRANGE: &f7.0m"
-      - ""
-      - "&d&lVOID RIFT SAVE"
-      - "&8⏱ &f18s &8• &d&l[OFFHAND + CROUCH]"
-      - "&7Banish a target into the void for"
-      - "&73 seconds before returning them."
-      - "&8EFFECTS: &fVoid TP &8| &fDURATION: &f3.0s &8| &fRANGE: &f12.0m"
+      - "&7&oStrikes from the shadows."
+      - "&5&lSHADOW PULL &8[PASSIVE] &f30% &8| &f1.4x"
+      - "&5&lVOID PULSE &8⏱ 7s &8• &f6.0 DMG &8| &f7.0m"
+      - "&d&lVOID RIFT SAVE &8⏱ 18s &8• &f3.0s &8| &f12m"
     passive:
       enabled: true
       chance-percent: 30.0
