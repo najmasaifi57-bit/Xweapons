@@ -56,12 +56,29 @@ public class GuiListener implements Listener {
 
             if (!clicked.hasItemMeta()) return;
             ItemMeta meta = clicked.getItemMeta();
-            NamespacedKey key = new NamespacedKey(plugin, "weapon_id");
-            String weaponId = meta.getPersistentDataContainer().get(key, PersistentDataType.STRING);
+
+            NamespacedKey idKey = new NamespacedKey(plugin, "weapon_id");
+            String weaponId = meta.getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
+
+            if (weaponId == null) {
+                NamespacedKey gadaKey = new NamespacedKey(plugin, "ancient_gada");
+                Byte gadaFlag = meta.getPersistentDataContainer().get(gadaKey, PersistentDataType.BYTE);
+                if (gadaFlag != null && gadaFlag == 1) {
+                    weaponId = "ancient_gada";
+                }
+            }
+
             if (weaponId == null) return;
 
-            player.getInventory().addItem(GiveWeaponCommand.createWeapon(plugin, weaponId));
-            String displayName = meta.hasDisplayName() ? meta.getDisplayName() : weaponId;
+            ItemStack given = GiveWeaponCommand.createWeapon(plugin, weaponId);
+            player.getInventory().addItem(given);
+
+            String displayName = meta.hasDisplayName()
+                    ? meta.getDisplayName()
+                    : (given.hasItemMeta() && given.getItemMeta().hasDisplayName()
+                            ? given.getItemMeta().getDisplayName()
+                            : weaponId);
+
             String template = plugin.getConfig()
                     .getString("settings.messages.claimed", "&aClaimed %weapon%.")
                     .replace('&', '§')
