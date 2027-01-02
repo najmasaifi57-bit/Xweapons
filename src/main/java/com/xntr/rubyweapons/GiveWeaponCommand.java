@@ -16,6 +16,7 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -30,25 +31,34 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
     public static ItemStack createWeapon(RubyWeaponsPlugin plugin, String weaponId) {
         String id = weaponId.toLowerCase();
         ConfigurationSection sec = plugin.getConfig().getConfigurationSection("weapons." + id);
+        if (sec == null && id.equals("ancient_gada")) {
+            sec = plugin.getConfig().getConfigurationSection("ancient-gada");
+        }
 
-        Material material = Material.NETHERITE_SWORD;
-        String name = "§c§lRuby Blade";
-        List<String> lore = List.of(
-                "§7Forged from ancient ruby energy.",
-                "§eRight-Click §7to use ability."
-        );
+        Material material = id.equals("ancient_gada") ? Material.MACE : Material.NETHERITE_SWORD;
+        String name = id.equals("ancient_gada") ? "§6§lAncient Gada" : "§c§lRuby Blade";
+        List<String> lore = id.equals("ancient_gada")
+                ? List.of(
+                        "§7Hanuman Ji ki divya Gada.",
+                        "§6[F] Sky Slam §8• §f5.0 Hearts",
+                        "§6[SHIFT+F] Stun Lock §8• §f3s Freeze"
+                )
+                : List.of(
+                        "§7Forged from ancient ruby energy.",
+                        "§eRight-Click §7to use ability."
+                );
         int cmd = 0;
         String itemModelStr = null;
 
         if (sec != null) {
-            String matName = sec.getString("material", "NETHERITE_SWORD").toUpperCase();
+            String matName = sec.getString("material", material.name()).toUpperCase();
             try {
                 material = Material.valueOf(matName);
             } catch (IllegalArgumentException ignored) {
-                material = Material.NETHERITE_SWORD;
+                // keep default material
             }
 
-            name = sec.getString("name", "&c&l" + id).replace('&', '§');
+            name = sec.getString("name", name).replace('&', '§');
             cmd = sec.getInt("custom-model-data", 0);
             itemModelStr = sec.getString("item-model", null);
 
@@ -83,6 +93,13 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
 
             NamespacedKey key = new NamespacedKey(plugin, "weapon_id");
             meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, id);
+
+            if (id.equals("ancient_gada")) {
+                NamespacedKey gadaKey = new NamespacedKey(plugin, "ancient_gada");
+                meta.getPersistentDataContainer().set(gadaKey, PersistentDataType.BYTE, (byte) 1);
+            }
+
+            meta.setUnbreakable(true);
             item.setItemMeta(meta);
         }
         return item;
@@ -90,6 +107,23 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
 
     public static ItemStack createRubyBlade(RubyWeaponsPlugin plugin) {
         return createWeapon(plugin, "ruby_blade");
+    }
+
+    private Set<String> getAvailableWeapons() {
+        Set<String> available = new LinkedHashSet<>();
+        ConfigurationSection weaponsSec = plugin.getConfig().getConfigurationSection("weapons");
+        if (weaponsSec != null) {
+            for (String key : weaponsSec.getKeys(false)) {
+                available.add(key.toLowerCase());
+            }
+        }
+        if (plugin.getConfig().isConfigurationSection("ancient-gada")) {
+            available.add("ancient_gada");
+        }
+        if (available.isEmpty()) {
+            available.add("ruby_blade");
+        }
+        return available;
     }
 
     @Override
@@ -100,8 +134,7 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        ConfigurationSection weaponsSec = plugin.getConfig().getConfigurationSection("weapons");
-        Set<String> available = weaponsSec != null ? weaponsSec.getKeys(false) : Set.of("ruby_blade");
+        Set<String> available = getAvailableWeapons();
 
         if (args.length < 2) {
             sender.sendMessage("§eUsage: /giveweapon <player> <" + String.join("|", available) + ">");
@@ -121,6 +154,9 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
         }
 
         ConfigurationSection sec = plugin.getConfig().getConfigurationSection("weapons." + weaponId);
+        if (sec == null && weaponId.equals("ancient_gada")) {
+            sec = plugin.getConfig().getConfigurationSection("ancient-gada");
+        }
         if (sec != null && !sec.getBoolean("enabled", true)) {
             sender.sendMessage("§cWeapon disabled in config: " + weaponId);
             return true;
@@ -146,11 +182,9 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
             return names;
         }
         if (args.length == 2) {
-            ConfigurationSection weaponsSec = plugin.getConfig().getConfigurationSection("weapons");
-            if (weaponsSec == null) return Collections.emptyList();
             String prefix = args[1].toLowerCase();
             List<String> matches = new ArrayList<>();
-            for (String key : weaponsSec.getKeys(false)) {
+            for (String key : getAvailableWeapons()) {
                 if (key.toLowerCase().startsWith(prefix)) {
                     matches.add(key);
                 }
