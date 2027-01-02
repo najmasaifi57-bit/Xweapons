@@ -1,14 +1,5 @@
-# ------------------------------------------------------------
-#  XWEAPONS - IMMORTAL SMP CONFIGURATION
-#  Quick Edit Guide:
-#  - names / lore: '&' color codes
-#  - cooldowns / damage / range: numbers only
-#  - driller: normal NETHERITE_PICKAXE (no item-model override)
-# ------------------------------------------------------------
-
 settings:
   default-cooldown: 10
-  bossbar-enabled: true
   prevent-gui-theft: true
   messages:
     no-permission: "&cNo permission."
@@ -16,50 +7,33 @@ settings:
     cooldown: "&cCooldown: &f%time%s"
     claimed: "&aClaimed %weapon%."
 
-# ------------------------------------------------------------
-#  DRILLER (NORMAL PICKAXE - 3X3 MINING)
-# ------------------------------------------------------------
-driller:
-  enabled: true
-  material: NETHERITE_PICKAXE
-  custom-model-data: 0
-  name: "&6&l✦ THE IMMORTAL DRILLER ✦"
-  lore:
-    - "&7&oHeavy-duty 3x3 mining pickaxe."
-    - "&7&oNo active ability."
-    - ""
-    - "&6&l3X3 BREACH &8• &a+$2/block &7+ rarity bonus"
-  economy:
-    enabled: true
-    base-per-block: 2.0
-    payout-actionbar: "&a+$%.2f &7(Driller 3x3)"
-    rarity-multipliers:
-      default: 1.0
-      common: 1.25
-      uncommon: 1.75
-      rare: 3.0
-      mythic: 5.0
+gui:
+  slots:
+    ancient_gada: 35
+    driller: 36
 
 # ------------------------------------------------------------
-#  ANCIENT GADA (HANUMAN MACE)
+#  ANCIENT GADA (Mace)
 # ------------------------------------------------------------
 ancient-gada:
   enabled: true
   material: MACE
   item-model: "minecraft:ancient_gada"
-  custom-model-data: 1005
-  name: "&6&l✦ ANCIENT GADA OF HANUMAN ✦"
-  hit-sound: ITEM_MACE_SMASH_GROUND
+  custom-model-data: 1009
+  name: "&6&lAncient Gada"
   lore:
-    - "&7&oHanuman Ji ki divya Gada carrying"
-    - "&7&othe fury of an ancient sky-breaker."
-    - ""
-    - "&e&lAERIAL SMASH &8[&7PASSIVE&8]"
-    - "&7Every 10th hit TP +8m &8| &f1.5x DMG"
-    - "&6&lSKY SLAM &8⏱ 12s &8• &b[OFFHAND]"
-    - "&750m launch &8| &f5.0 Hearts &8| &f8.0m"
-    - "&d&lSTUN LOCK &8⏱ 18s &8• &d[SHIFT+F]"
-    - "&73.0s freeze &8| &f7.0m"
+    - "&7&oAncient mythic mace of crushing impact."
+    - "&e&l[F] Sky Slam &8• &f5♥ AoE"
+    - "&5&l[SHIFT+F] Stun Lock &8• &f3s Freeze"
+    - "&6&lPASSIVE &8• &fRegen I + Speed II + Aerial Smash"
+  hit-sound: ITEM_MACE_SMASH_GROUND
+  passive:
+    enabled: true
+    every-hits: 10
+    tp-height: 8.0
+    drop-damage-multiplier: 1.5
+    regen-amplifier: 0
+    speed-amplifier: 1
   slam:
     cooldown-seconds: 12
     launch-height: 50.0
@@ -73,190 +47,315 @@ ancient-gada:
     radius: 7.0
     duration-seconds: 3.0
     victim-msg: "&c&lAncient Gada ne tumhe 3s ke liye lock kar diya!"
-  passive:
-    every-hits: 10
-    tp-height: 8.0
-    drop-damage-multiplier: 1.5
   warning:
     enabled: true
-    range: 16.0
     interval-ticks: 20
+    range: 16.0
     actionbar: "&4&l⚠ Tum Ancient Gada ki range me ho! ⚠"
     sound: BLOCK_NOTE_BLOCK_PLING
     volume: 1.5
     pitch: 1.9
 
+# ------------------------------------------------------------
+#  DRILLER (Clean Vanilla Netherite Pickaxe - 3x3 + Economy)
+# ------------------------------------------------------------
+driller:
+  enabled: true
+  material: NETHERITE_PICKAXE
+  name: "&6&l✦ THE IMMORTAL DRILLER ✦"
+  lore:
+    - "&7&oInstant 3x3 mining with Vault payouts."
+    - "&e&lPASSIVE &8• &f3x3 Vein Break"
+    - "&a&lECONOMY &8• &fRarity-based payout"
+  economy:
+    enabled: true
+    base-per-block: 2.0
+    payout-actionbar: "&a+$%.2f &7(Driller 3x3)"
+    rarity-multipliers:
+      default: 1.0
+      common: 1.25
+      uncommon: 1.75
+      rare: 3.0
+      mythic: 5.0
+
+# ------------------------------------------------------------
+#  CUSTOM WEAPONS
+# ------------------------------------------------------------
 weapons:
-  # ------------------------------------------------------------
+  # ----------------------------------------------------------
   #  RUBY BLADE
-  # ------------------------------------------------------------
+  # ----------------------------------------------------------
   ruby_blade:
     enabled: true
     material: NETHERITE_SWORD
     item-model: "minecraft:ruby_blade"
     model-data: 1001
     custom-model-data: 1001
-    name: "&c&l✦ CRIMSON RUBY BLADE ✦"
+    name: "&c&l✦ RUBY BLADE ✦"
     lore:
-      - "&7&oForged from ancient ruby energy."
-      - "&c&lINFERNAL EDGE &8[PASSIVE] &f20% &8| &f1.25x"
-      - "&c&lCRIMSON SHOCKWAVE &8⏱ 10s &8• &f6.0 DMG &8| &f5.5m"
-      - "&4&lRUBY SLAM &8⏱ 16s &8• &f7.0 DMG &8| &f6.5m"
+      - "&7&oForged in crimson magma."
+      - "&c&l[F] Ruby Shockwave &8• &fAoE Burn & Knockback"
+      - "&4&l[SHIFT+F] Crimson Cleave &8• &fBurst Strike"
+      - "&6&lPASSIVE &8• &fFire Resistance + Burn Crit"
     passive:
       enabled: true
-      chance-percent: 20.0
-      damage-multiplier: 1.25
+      fire-resistance: true
+      chance-percent: 25.0
+      damage-multiplier: 1.5
+    dash:
+      enabled: true
+      speed: 1.2
     ability:
-      display-name: "&c&lCrimson Shockwave"
+      display-name: "&c&lRuby Shockwave"
       type: RUBY_SHOCKWAVE
       enabled: true
       cooldown-seconds: 10
+      range: 5.5
       damage: 6.0
       knockback: 0.45
-      range: 5.5
       particle-count: 110
       sound: ENTITY_GENERIC_EXPLODE
     second-ability:
-      display-name: "&4&lRuby Slam"
+      display-name: "&4&lCrimson Cleave"
+      type: SHOCKWAVE
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
-      type: SLAM
-      cooldown-seconds: 16
-      damage: 7.0
-      knockback: 0.9
-      range: 6.5
-      sound: ENTITY_WARDEN_SONIC_BOOM
-    dash:
-      enabled: true
-      speed: 1.55
-      y-boost: 0.42
-      cooldown-seconds: 6
-      damage-on-hit: 5.0
-      knockback: 0.55
-      hit-radius: 2.4
-      max-ticks: 28
+      cooldown-seconds: 14
+      range: 6.0
+      damage: 8.0
+      knockback: 0.6
 
-  # ------------------------------------------------------------
+  # ----------------------------------------------------------
   #  FROST SCYTHE
-  # ------------------------------------------------------------
+  # ----------------------------------------------------------
   frost_scythe:
     enabled: true
-    material: NETHERITE_SWORD
+    material: NETHERITE_HOE
     item-model: "minecraft:frost_scythe"
     model-data: 1002
     custom-model-data: 1002
-    name: "&b&l✦ GLACIAL FROST SCYTHE ✦"
+    name: "&b&l✦ FROST SCYTHE ✦"
     lore:
-      - "&7&oChills enemies on every strike."
-      - "&b&lPERMAFROST &8[PASSIVE] &f25% &8| &f1.5x"
-      - "&b&lGLACIAL DASH &8⏱ 12s &8• &f5.5 DMG &8| &f6.0m"
-      - "&3&lFROST DOMAIN &8⏱ 14s &8• &f4.0 DPS &8| &f6.0s"
+      - "&7&oReaps with glacial wind."
+      - "&b&l[F] Frost Domain &8• &fChill & Damage"
+      - "&3&l[SHIFT+F] Glacial Dash &8• &fCryo Trail"
+      - "&6&lPASSIVE &8• &fSpeed II + Absorption I + Freeze"
     passive:
       enabled: true
+      speed-amplifier: 1
+      absorption-amplifier: 0
       chance-percent: 25.0
-      damage-multiplier: 1.5
+      damage-multiplier: 1.4
       freeze-ticks: 140
     ability:
-      display-name: "&b&lGlacial Dash"
-      type: FROST_DASH
+      display-name: "&b&lFrost Domain"
+      type: FROST_DOMAIN
       enabled: true
       cooldown-seconds: 12
+      range: 6.0
       damage: 5.5
       knockback: 0.35
-      speed: 1.55
-      duration-ticks: 18
-      range: 6.0
     second-ability:
-      display-name: "&3&lFrost Domain"
+      display-name: "&3&lGlacial Dash"
+      type: FROST_DASH
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
-      type: FROST_DOMAIN
-      cooldown-seconds: 14
-      range: 6.0
-      damage-per-second: 4.0
-      duration-seconds: 6
+      cooldown-seconds: 10
+      speed: 1.35
 
-  # ------------------------------------------------------------
+  # ----------------------------------------------------------
   #  STORM AXE
-  # ------------------------------------------------------------
+  # ----------------------------------------------------------
   storm_axe:
     enabled: true
     material: NETHERITE_AXE
     item-model: "minecraft:storm_axe"
     model-data: 1003
     custom-model-data: 1003
-    name: "&e&l✦ THUNDERSTORM AXE ✦"
+    name: "&e&l✦ STORM AXE ✦"
     lore:
-      - "&7&oCalls thunderous force on impact."
-      - "&e&lTHUNDERSTRIKE &8[PASSIVE] &f22% &8| &f1.3x"
-      - "&e&lFALLING STORM AXE &8⏱ 14s &8• &f6.5 DMG &8| &f12m"
-      - "&6&lAIR PULL & LAUNCH &8⏱ 20s &8• &f7.0 DMG &8| &f8m"
+      - "&7&oCalls thunder on every swing."
+      - "&e&l[F] Sky Drop &8• &fHeavy Slam"
+      - "&6&l[SHIFT+F] Tempest Pull &8• &fLaunch"
+      - "&6&lPASSIVE &8• &fLightning Strike Chance"
     passive:
       enabled: true
-      chance-percent: 22.0
-      damage-multiplier: 1.3
       lightning-chance-percent: 22.0
       lightning-damage: 2.0
+      chance-percent: 20.0
+      damage-multiplier: 1.35
     ability:
-      display-name: "&e&lFalling Storm Axe"
+      display-name: "&e&lSky Drop"
       type: AXE_DROP
       enabled: true
-      cooldown-seconds: 14
-      damage: 6.5
-      knockback: 0.6
-      range: 12.0
-      drop-height: 9.0
-      drop-ticks: 18
-      sound: ENTITY_LIGHTNING_BOLT_THUNDER
+      cooldown-seconds: 12
+      range: 6.0
+      damage: 7.0
+      knockback: 0.55
     second-ability:
-      display-name: "&6&lAir Pull & Launch"
+      display-name: "&6&lTempest Pull"
+      type: PULL_AND_LAUNCH
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
-      type: PULL_AND_LAUNCH
-      cooldown-seconds: 20
-      damage: 7.0
-      knockback: 0.35
-      range: 8.0
-      pull-ticks: 25
-      pull-speed: 0.28
-      launch-power: 2.2
-      launch-y: 0.85
-      sound: ENTITY_LIGHTNING_BOLT_IMPACT
+      cooldown-seconds: 16
+      range: 7.0
+      damage: 6.0
+      knockback: 0.8
 
-  # ------------------------------------------------------------
+  # ----------------------------------------------------------
   #  VOID DAGGER
-  # ------------------------------------------------------------
+  # ----------------------------------------------------------
   void_dagger:
     enabled: true
     material: NETHERITE_SWORD
     item-model: "minecraft:void_dagger"
     model-data: 1004
     custom-model-data: 1004
-    name: "&5&l✦ SHADOW VOID DAGGER ✦"
+    name: "&5&l✦ VOID DAGGER ✦"
     lore:
-      - "&7&oStrikes from the shadows."
-      - "&5&lSHADOW PULL &8[PASSIVE] &f30% &8| &f1.4x"
-      - "&5&lVOID PULSE &8⏱ 7s &8• &f6.0 DMG &8| &f7.0m"
-      - "&d&lVOID RIFT SAVE &8⏱ 18s &8• &f3.0s &8| &f12m"
+      - "&7&oBends shadows & pulls targets."
+      - "&5&l[F] Void Pulse &8• &fShadow Burst"
+      - "&d&l[SHIFT+F] Rift Anchor &8• &fTarget Strike"
+      - "&6&lPASSIVE &8• &fStrength II + Backstab Pull"
     passive:
       enabled: true
-      chance-percent: 30.0
-      damage-multiplier: 1.4
+      strength-amplifier: 1
+      chance-percent: 25.0
+      damage-multiplier: 1.45
       backstab-pull-blocks: 1.0
     ability:
       display-name: "&5&lVoid Pulse"
       type: VOID_PULSE
       enabled: true
-      cooldown-seconds: 7
-      damage: 6.0
+      cooldown-seconds: 11
+      range: 6.0
+      damage: 6.5
       knockback: 0.3
-      range: 7.0
     second-ability:
-      display-name: "&d&lVoid Rift Save"
+      display-name: "&d&lRift Anchor"
+      type: VOID_RIFT_SAVE
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
-      type: VOID_RIFT_SAVE
+      cooldown-seconds: 15
+      range: 6.5
+      damage: 7.0
+      knockback: 0.25
+
+  # ----------------------------------------------------------
+  #  SOUL CLAWS
+  # ----------------------------------------------------------
+  soul_claws:
+    enabled: true
+    material: NETHERITE_SWORD
+    item-model: "minecraft:soul_claws"
+    model-data: 1006
+    custom-model-data: 1006
+    name: "&d&l✦ SOUL CLAWS ✦"
+    lore:
+      - "&7&oTears souls with rapid crit flurries."
+      - "&d&l[F] Soul Flurry &8• &f20 crits/s"
+      - "&5&l[SHIFT+F] Blood Mark &8• &f4 hits @ 2x"
+      - "&a&lPASSIVE &8• &fRegen II (5s / 20s)"
+    passive:
+      enabled: true
+      interval-seconds: 20
+      duration-seconds: 5
+      amplifier: 1
+    ability:
+      display-name: "&d&lSoul Flurry"
+      type: SOUL_FLURRY
+      enabled: true
+      cooldown-seconds: 12
+      duration-seconds: 3.0
+      ticks-per-second: 20
+      range: 5.0
+      damage-per-tick: 0.75
+      knockback: 0.08
+      sound: ENTITY_PLAYER_ATTACK_CRIT
+    second-ability:
+      display-name: "&5&lSoul Empower"
+      type: SOUL_EMPOWER
+      enabled: true
+      trigger: SHIFT_SWAP_HAND_F
+      cooldown-seconds: 16
+      hits-count: 4
+      damage-multiplier: 2.0
+      sound: ENTITY_WITHER_SPAWN
+
+  # ----------------------------------------------------------
+  #  DRAGON BLADE
+  # ----------------------------------------------------------
+  dragon_blade:
+    enabled: true
+    material: NETHERITE_SWORD
+    item-model: "minecraft:dragon_blade"
+    model-data: 1007
+    custom-model-data: 1007
+    name: "&5&l✦ DRAGON BLADE ✦"
+    lore:
+      - "&7&oChannels ancient dragon flight & wrath."
+      - "&b&l[F] Dragon Flight &8• &f3s Fly"
+      - "&c&l[SHIFT+F] Dragon Wraith &8• &f7m / 1♥/s"
+      - "&6&lPASSIVE &8• &fSpeed II + Dragon Revive"
+    passive:
+      enabled: true
+      speed-amplifier: 1
+      revive-enabled: true
+      revive-health: 10.0
+      revive-sound: ENTITY_ENDER_DRAGON_GROWL
+    ability:
+      display-name: "&b&lDragon Flight"
+      type: DRAGON_FLIGHT
+      enabled: true
+      cooldown-seconds: 15
+      duration-seconds: 3
+      sound: ENTITY_ENDER_DRAGON_FLAP
+    second-ability:
+      display-name: "&c&lDragon Wraith"
+      type: DRAGON_WRAITH
+      enabled: true
+      trigger: SHIFT_SWAP_HAND_F
+      cooldown-seconds: 20
+      radius: 7.0
+      duration-seconds: 5
+      damage-hearts-per-second: 1.0
+      sound: ENTITY_ENDER_DRAGON_AMBIENT
+
+  # ----------------------------------------------------------
+  #  XN BLADE
+  # ----------------------------------------------------------
+  xn_blade:
+    enabled: true
+    material: NETHERITE_SWORD
+    item-model: "minecraft:xn_blade"
+    model-data: 1008
+    custom-model-data: 1008
+    name: "&b&l✦ XN BLADE ✦"
+    lore:
+      - "&7&oAbsorbs incoming strikes & reflects them."
+      - "&a&l[F] Aegis Hearts &8• &f+10♥ (10s)"
+      - "&e&l[SHIFT+F] Hit Counter &8• &f5s Guard -> 5 Hits"
+      - "&6&lPASSIVE &8• &fFire Res + Speed II + Strength II"
+    passive:
+      enabled: true
+      fire-resistance: true
+      speed-amplifier: 1
+      strength-amplifier: 1
+    ability:
+      display-name: "&a&lAegis Hearts"
+      type: XN_HEARTS
+      enabled: true
       cooldown-seconds: 18
-      range: 12.0
-      void-duration-seconds: 3.0
-      void-duration-ticks: 60
+      extra-hearts: 10.0
+      duration-seconds: 10
+      sound: ITEM_TOTEM_USE
+    second-ability:
+      display-name: "&e&lCounter Guard"
+      type: XN_COUNTER
+      enabled: true
+      trigger: SHIFT_SWAP_HAND_F
+      cooldown-seconds: 22
+      collect-seconds: 5
+      release-hits: 5
+      block-sound: ITEM_SHIELD_BLOCK
+      release-sound: ENTITY_PLAYER_ATTACK_STRONG
