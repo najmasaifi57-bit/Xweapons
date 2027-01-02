@@ -1337,7 +1337,7 @@ public class WeaponListener implements Listener {
         player.sendMessage(rangeMsg);
         player.playSound(start, rangeSound, 1.3f, 1.6f);
         for (Entity e : start.getWorld().getNearbyEntities(start, 7.0, 7.0, 7.0)) {
-            if (e instanceof Player nearby && !nearby.equals(id) && !isTrusted(player, nearby)) {
+            if (e instanceof Player nearby && !nearby.getUniqueId().equals(id) && !isTrusted(player, nearby)) {
                 nearby.sendMessage(rangeMsg);
                 nearby.playSound(nearby.getLocation(), rangeSound, 1.3f, 1.6f);
             }
@@ -1484,11 +1484,6 @@ public class WeaponListener implements Listener {
         }
         return result;
     }
-
-    private boolean runAxeDrop(Player player, ConfigurationSection sec, String path) { return runGenericAbility(player, sec, path, "AXE_DROP", true); }
-    private boolean runPullAndLaunch(Player player, ConfigurationSection sec, String path) { return runGenericAbility(player, sec, path, "PULL_AND_LAUNCH", true); }
-    private boolean runVoidPulse(Player player, ConfigurationSection sec, String path) { return runGenericAbility(player, sec, path, "VOID_PULSE", true); }
-    private boolean runVoidRiftTargetOnly(Player player, ConfigurationSection sec, String path) { return runGenericAbility(player, sec, path, "VOID_RIFT_SAVE", false); }
 
     private boolean runGenericAbility(Player player, ConfigurationSection sec, String path, String type, boolean allowEmpty) {
         double range = sec.getDouble(path + ".range", 6.0);
