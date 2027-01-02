@@ -16,11 +16,13 @@ import java.util.List;
 public class RubyWeaponsPlugin extends JavaPlugin {
 
     private CooldownManager cooldownManager;
+    private WeaponListener weaponListener;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         this.cooldownManager = new CooldownManager(this);
+        this.weaponListener = new WeaponListener(this, cooldownManager);
 
         PluginCommand giveCmd = getCommand("giveweapon");
         if (giveCmd != null) {
@@ -37,11 +39,16 @@ public class RubyWeaponsPlugin extends JavaPlugin {
             getServer().getPluginManager().registerEvents(new GuiListener(this, guiCommand), this);
         }
 
-        getServer().getPluginManager().registerEvents(new WeaponListener(this, cooldownManager), this);
+        getServer().getPluginManager().registerEvents(this.weaponListener, this);
+        this.weaponListener.startAncientGadaWarningTask();
     }
 
     @Override
     public void onDisable() {
+        if (weaponListener != null) {
+            weaponListener.stopAncientGadaTask();
+            weaponListener.restoreAllTempBlocks();
+        }
         if (cooldownManager != null) {
             cooldownManager.clearAll();
         }
@@ -51,7 +58,18 @@ public class RubyWeaponsPlugin extends JavaPlugin {
         return cooldownManager;
     }
 
+    public WeaponListener getWeaponListener() {
+        return weaponListener;
+    }
+
     public ItemStack createWeaponItem(String weaponId) {
+        if ("ancient_gada".equalsIgnoreCase(weaponId) && weaponListener != null) {
+            return weaponListener.createAncientGada();
+        }
+        if ("driller".equalsIgnoreCase(weaponId) && weaponListener != null) {
+            return weaponListener.createDriller();
+        }
+
         ConfigurationSection section = getConfig().getConfigurationSection("weapons." + weaponId);
         if (section == null) {
             return null;
