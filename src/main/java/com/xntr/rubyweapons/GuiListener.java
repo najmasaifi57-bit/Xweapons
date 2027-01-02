@@ -68,9 +68,22 @@ public class GuiListener implements Listener {
                 }
             }
 
+            if (weaponId == null) {
+                NamespacedKey drillerKey = new NamespacedKey(plugin, "driller_pickaxe");
+                Byte drillerFlag = meta.getPersistentDataContainer().get(drillerKey, PersistentDataType.BYTE);
+                if (drillerFlag != null && drillerFlag == 1) {
+                    weaponId = "driller";
+                }
+            }
+
             if (weaponId == null) return;
 
             ItemStack given = GiveWeaponCommand.createWeapon(plugin, weaponId);
+            if (given == null && "driller".equals(weaponId)) {
+                given = plugin.getWeaponListener().createDriller();
+            }
+            if (given == null) return;
+
             player.getInventory().addItem(given);
 
             String displayName = meta.hasDisplayName()
