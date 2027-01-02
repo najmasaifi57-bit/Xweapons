@@ -5,7 +5,7 @@ settings:
     enabled: true
     regions:
       - "spawn"
-    message: "&cTum %region% region ke andar weapon abilities use nahi kar sakte!"
+    message: "&cYou cannot use weapon abilities inside %region%!"
   messages:
     no-permission: "&cNo permission."
     reloaded: "&aXweapons config reloaded."
@@ -51,15 +51,11 @@ ancient-gada:
     cooldown-seconds: 18
     radius: 7.0
     duration-seconds: 3.0
-    victim-msg: "&c&lAncient Gada ne tumhe 3s ke liye lock kar diya!"
-  warning:
-    enabled: true
-    interval-ticks: 20
-    range: 16.0
-    actionbar: "&4&l⚠ Tum Ancient Gada ki range me ho! ⚠"
+    victim-msg: "&c&lAncient Gada locked you for 3s!"
+  air-range:
+    range: 7.0
+    message: "&6&lAncient Gada &7air ability activated within 7 blocks!"
     sound: BLOCK_NOTE_BLOCK_PLING
-    volume: 1.5
-    pitch: 1.9
 
 # ------------------------------------------------------------
 #  DRILLER (Clean Vanilla Netherite Pickaxe - 3x3 + Economy)
@@ -99,36 +95,32 @@ weapons:
     name: "&c&l✦ RUBY BLADE ✦"
     lore:
       - "&7&oForged in crimson magma."
-      - "&c&l[F] Ruby Shockwave &8• &fAoE Burn & Knockback"
-      - "&4&l[SHIFT+F] Crimson Cleave &8• &fBurst Strike"
+      - "&c&l[F] Ruby Dash &8• &fUnder-foot Trail & Burst"
+      - "&4&l[SHIFT+F] Ruby Shockwave &8• &fAoE Burn & Knockback"
       - "&6&lPASSIVE &8• &fFire Resistance + Burn Crit"
     passive:
       enabled: true
       fire-resistance: true
       chance-percent: 25.0
       damage-multiplier: 1.5
-    dash:
-      enabled: true
-      speed: 1.2
     ability:
-      display-name: "&c&lRuby Shockwave"
-      type: RUBY_SHOCKWAVE
+      display-name: "&c&lRuby Dash"
+      type: RUBY_DASH
       enabled: true
       cooldown-seconds: 10
+      speed: 1.65
+      launch-sound: ENTITY_FIREWORK_ROCKET_LAUNCH
+    second-ability:
+      display-name: "&4&lRuby Shockwave"
+      type: RUBY_SHOCKWAVE
+      enabled: true
+      trigger: SHIFT_SWAP_HAND_F
+      cooldown-seconds: 14
       range: 5.5
       damage: 6.0
       knockback: 0.45
       particle-count: 110
       sound: ENTITY_GENERIC_EXPLODE
-    second-ability:
-      display-name: "&4&lCrimson Cleave"
-      type: SHOCKWAVE
-      enabled: true
-      trigger: SHIFT_SWAP_HAND_F
-      cooldown-seconds: 14
-      range: 6.0
-      damage: 8.0
-      knockback: 0.6
 
   # ----------------------------------------------------------
   #  FROST SCYTHE
@@ -142,8 +134,8 @@ weapons:
     name: "&b&l✦ FROST SCYTHE ✦"
     lore:
       - "&7&oReaps with glacial wind."
-      - "&b&l[F] Frost Domain &8• &fChill & Damage"
-      - "&3&l[SHIFT+F] Glacial Dash &8• &fCryo Trail"
+      - "&b&l[F] Glacial Dash &8• &fCryo Trail"
+      - "&3&l[SHIFT+F] Frost Domain &8• &fIce & Snow Prison"
       - "&6&lPASSIVE &8• &fSpeed II + Absorption I + Freeze"
     passive:
       enabled: true
@@ -153,20 +145,22 @@ weapons:
       damage-multiplier: 1.4
       freeze-ticks: 140
     ability:
-      display-name: "&b&lFrost Domain"
-      type: FROST_DOMAIN
-      enabled: true
-      cooldown-seconds: 12
-      range: 6.0
-      damage: 5.5
-      knockback: 0.35
-    second-ability:
       display-name: "&3&lGlacial Dash"
       type: FROST_DASH
       enabled: true
-      trigger: SHIFT_SWAP_HAND_F
       cooldown-seconds: 10
-      speed: 1.35
+      speed: 1.6
+      sound: ENTITY_PLAYER_ATTACK_SWEEP
+    second-ability:
+      display-name: "&b&lFrost Domain"
+      type: FROST_DOMAIN
+      enabled: true
+      trigger: SHIFT_SWAP_HAND_F
+      cooldown-seconds: 12
+      range: 6.0
+      damage: 2.0
+      knockback: 0.0
+      sound: BLOCK_GLASS_PLACE
 
   # ----------------------------------------------------------
   #  STORM AXE
@@ -180,8 +174,8 @@ weapons:
     name: "&e&l✦ STORM AXE ✦"
     lore:
       - "&7&oCalls thunder on every swing."
-      - "&e&l[F] Sky Drop &8• &fHeavy Slam"
-      - "&6&l[SHIFT+F] Tempest Pull &8• &fLaunch"
+      - "&e&l[F] Axe Drop &8• &f5♥ + Lightning"
+      - "&6&l[SHIFT+F] Tempest Pull &8• &fPull & Throw"
       - "&6&lPASSIVE &8• &fLightning Strike Chance"
     passive:
       enabled: true
@@ -190,13 +184,14 @@ weapons:
       chance-percent: 20.0
       damage-multiplier: 1.35
     ability:
-      display-name: "&e&lSky Drop"
+      display-name: "&e&lAxe Drop"
       type: AXE_DROP
       enabled: true
       cooldown-seconds: 12
-      range: 6.0
-      damage: 7.0
-      knockback: 0.55
+      range: 18.0
+      damage: 10.0
+      knockback: 0.35
+      sound: ENTITY_LIGHTNING_BOLT_IMPACT
     second-ability:
       display-name: "&6&lTempest Pull"
       type: PULL_AND_LAUNCH
@@ -204,8 +199,9 @@ weapons:
       trigger: SHIFT_SWAP_HAND_F
       cooldown-seconds: 16
       range: 7.0
-      damage: 6.0
+      damage: 10.0
       knockback: 0.8
+      pull-sound: ENTITY_ILLUSIONER_CAST_SPELL
 
   # ----------------------------------------------------------
   #  VOID DAGGER
@@ -219,8 +215,8 @@ weapons:
     name: "&5&l✦ VOID DAGGER ✦"
     lore:
       - "&7&oBends shadows & pulls targets."
-      - "&5&l[F] Void Pulse &8• &fShadow Burst"
-      - "&d&l[SHIFT+F] Rift Anchor &8• &fTarget Strike"
+      - "&5&l[F] Void Pulse &8• &fX Burst (5♥)"
+      - "&d&l[SHIFT+F] Rift Anchor &8• &fVoid Prison (2s)"
       - "&6&lPASSIVE &8• &fStrength II + Backstab Pull"
     passive:
       enabled: true
@@ -233,18 +229,18 @@ weapons:
       type: VOID_PULSE
       enabled: true
       cooldown-seconds: 11
-      range: 6.0
-      damage: 6.5
-      knockback: 0.3
+      range: 14.0
+      damage: 10.0
+      knockback: 0.2
+      sound: BLOCK_NOTE_BLOCK_CHIME
     second-ability:
       display-name: "&d&lRift Anchor"
       type: VOID_RIFT_SAVE
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
       cooldown-seconds: 15
-      range: 6.5
-      damage: 7.0
-      knockback: 0.25
+      range: 14.0
+      sound: ENTITY_ENDERMAN_TELEPORT
 
   # ----------------------------------------------------------
   #  SOUL CLAWS
@@ -258,7 +254,7 @@ weapons:
     name: "&d&l✦ SOUL CLAWS ✦"
     lore:
       - "&7&oTears souls with rapid crit flurries."
-      - "&d&l[F] Soul Flurry &8• &f20 crits/s"
+      - "&d&l[F] Soul Flurry &8• &f20 crits/s (5♥)"
       - "&5&l[SHIFT+F] Blood Mark &8• &f4 hits @ 2x"
       - "&a&lPASSIVE &8• &fRegen II (5s / 20s)"
     passive:
@@ -271,11 +267,8 @@ weapons:
       type: SOUL_FLURRY
       enabled: true
       cooldown-seconds: 12
-      duration-seconds: 3.0
-      ticks-per-second: 20
-      range: 5.0
-      damage-per-tick: 0.75
-      knockback: 0.08
+      range: 8.0
+      damage-hearts: 5.0
       sound: ENTITY_PLAYER_ATTACK_CRIT
     second-ability:
       display-name: "&5&lSoul Empower"
@@ -299,9 +292,9 @@ weapons:
     name: "&5&l✦ DRAGON BLADE ✦"
     lore:
       - "&7&oChannels ancient dragon flight & wrath."
-      - "&b&l[F] Dragon Flight &8• &f3s Fly"
-      - "&c&l[SHIFT+F] Dragon Wraith &8• &f7m / 1♥/s"
-      - "&6&lPASSIVE &8• &fSpeed II + Dragon Revive"
+      - "&b&l[F] Dragon Flight &8• &f3s Fly + No Fall"
+      - "&c&l[SHIFT+F] Dragon Wraith &8• &f5x5 / 1.5♥/s"
+      - "&6&lPASSIVE &8• &fNo Fall + Speed II + Revive"
     passive:
       enabled: true
       speed-amplifier: 1
@@ -321,9 +314,9 @@ weapons:
       enabled: true
       trigger: SHIFT_SWAP_HAND_F
       cooldown-seconds: 20
-      radius: 7.0
+      radius: 2.5
       duration-seconds: 5
-      damage-hearts-per-second: 1.0
+      damage-hearts-per-second: 1.5
       sound: ENTITY_ENDER_DRAGON_AMBIENT
 
   # ----------------------------------------------------------
@@ -338,8 +331,8 @@ weapons:
     name: "&b&l✦ XN BLADE ✦"
     lore:
       - "&7&oAbsorbs incoming strikes & reflects them."
-      - "&a&l[F] Aegis Hearts &8• &f+10♥ (10s)"
-      - "&e&l[SHIFT+F] Hit Counter &8• &f5s Guard -> 5 Hits"
+      - "&a&l[F] Aegis Hearts &8• &f+20♥ (5s)"
+      - "&e&l[SHIFT+F] Carry Guard &8• &f5s Guard -> 5 Hits"
       - "&6&lPASSIVE &8• &fFire Res + Speed II + Strength II"
     passive:
       enabled: true
@@ -351,8 +344,8 @@ weapons:
       type: XN_HEARTS
       enabled: true
       cooldown-seconds: 18
-      extra-hearts: 10.0
-      duration-seconds: 10
+      extra-hearts: 20.0
+      duration-seconds: 5
       sound: ITEM_TOTEM_USE
     second-ability:
       display-name: "&e&lCounter Guard"
@@ -361,6 +354,7 @@ weapons:
       trigger: SHIFT_SWAP_HAND_F
       cooldown-seconds: 22
       collect-seconds: 5
+      release-seconds: 10
       release-hits: 5
       block-sound: ITEM_SHIELD_BLOCK
       release-sound: ENTITY_PLAYER_ATTACK_STRONG
