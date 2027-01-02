@@ -1,5 +1,5 @@
-name: RubyWeapons
-version: 1.0.0
+name: Xweapons
+version: 0.1
 main: com.xntr.rubyweapons.RubyWeaponsPlugin
 api-version: '1.21'
 author: XnTR_
@@ -13,3 +13,9 @@ commands:
     description: Open custom weapons GUI
     usage: /xw gui
     permission: server.admin
+  trust:
+    description: Trust a player so your weapon abilities do not affect them
+    usage: /trust <player>
+  untrust:
+    description: Remove trust from a player
+    usage: /untrust <player>
