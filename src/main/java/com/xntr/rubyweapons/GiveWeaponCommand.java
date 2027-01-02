@@ -34,21 +34,38 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
         if (sec == null && id.equals("ancient_gada")) {
             sec = plugin.getConfig().getConfigurationSection("ancient-gada");
         }
+        if (sec == null && id.equals("driller")) {
+            sec = plugin.getConfig().getConfigurationSection("driller");
+        }
 
-        Material material = id.equals("ancient_gada") ? Material.MACE : Material.NETHERITE_SWORD;
-        String name = id.equals("ancient_gada") ? "§6§lAncient Gada" : "§c§lRuby Blade";
-        List<String> lore = id.equals("ancient_gada")
-                ? List.of(
-                        "§7Hanuman Ji ki divya Gada.",
-                        "§6[F] Sky Slam §8• §f5.0 Hearts",
-                        "§6[SHIFT+F] Stun Lock §8• §f3s Freeze"
-                )
-                : List.of(
-                        "§7Forged from ancient ruby energy.",
-                        "§eRight-Click §7to use ability."
-                );
+        Material material = Material.NETHERITE_SWORD;
+        String name = "§c§lRuby Blade";
+        List<String> lore = List.of(
+                "§7Forged from ancient ruby energy.",
+                "§eRight-Click §7to use ability."
+        );
         int cmd = 0;
         String itemModelStr = null;
+
+        if (id.equals("ancient_gada")) {
+            material = Material.MACE;
+            name = "§6§lAncient Gada";
+            lore = List.of(
+                    "§7Hanuman Ji ki divya Gada.",
+                    "§6[F] Sky Slam §8• §f5.0 Hearts",
+                    "§6[SHIFT+F] Stun Lock §8• §f3s Freeze"
+            );
+            itemModelStr = "minecraft:ancient_gada";
+        } else if (id.equals("driller")) {
+            material = Material.NETHERITE_PICKAXE;
+            name = "§6§lDriller";
+            lore = List.of(
+                    "§7Instant 3x3 mining pickaxe.",
+                    "§7No active ability.",
+                    "§a+$2/block §7+ rarity multiplier."
+            );
+            itemModelStr = "minecraft:driller";
+        }
 
         if (sec != null) {
             String matName = sec.getString("material", material.name()).toUpperCase();
@@ -60,7 +77,7 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
 
             name = sec.getString("name", name).replace('&', '§');
             cmd = sec.getInt("custom-model-data", 0);
-            itemModelStr = sec.getString("item-model", null);
+            itemModelStr = sec.getString("item-model", itemModelStr);
 
             List<String> rawLore = sec.getStringList("lore");
             if (!rawLore.isEmpty()) {
@@ -79,9 +96,15 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
             meta.setLore(lore);
 
             if (itemModelStr != null && !itemModelStr.isBlank()) {
-                NamespacedKey modelKey = NamespacedKey.fromString(itemModelStr.trim().toLowerCase());
+                NamespacedKey modelKey = NamespacedKey.fromString(
+                        itemModelStr.contains(":") ? itemModelStr.trim().toLowerCase() : "minecraft:" + itemModelStr.trim().toLowerCase()
+                );
                 if (modelKey != null) {
-                    meta.setItemModel(modelKey);
+                    try {
+                        meta.setItemModel(modelKey);
+                    } catch (NoSuchMethodError ignored) {
+                        // Older API fallback
+                    }
                 }
             }
 
@@ -97,6 +120,9 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
             if (id.equals("ancient_gada")) {
                 NamespacedKey gadaKey = new NamespacedKey(plugin, "ancient_gada");
                 meta.getPersistentDataContainer().set(gadaKey, PersistentDataType.BYTE, (byte) 1);
+            } else if (id.equals("driller")) {
+                NamespacedKey drillerKey = new NamespacedKey(plugin, "driller_pickaxe");
+                meta.getPersistentDataContainer().set(drillerKey, PersistentDataType.BYTE, (byte) 1);
             }
 
             meta.setUnbreakable(true);
@@ -119,6 +145,9 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
         }
         if (plugin.getConfig().isConfigurationSection("ancient-gada")) {
             available.add("ancient_gada");
+        }
+        if (plugin.getConfig().isConfigurationSection("driller")) {
+            available.add("driller");
         }
         if (available.isEmpty()) {
             available.add("ruby_blade");
@@ -156,6 +185,9 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
         ConfigurationSection sec = plugin.getConfig().getConfigurationSection("weapons." + weaponId);
         if (sec == null && weaponId.equals("ancient_gada")) {
             sec = plugin.getConfig().getConfigurationSection("ancient-gada");
+        }
+        if (sec == null && weaponId.equals("driller")) {
+            sec = plugin.getConfig().getConfigurationSection("driller");
         }
         if (sec != null && !sec.getBoolean("enabled", true)) {
             sender.sendMessage("§cWeapon disabled in config: " + weaponId);
