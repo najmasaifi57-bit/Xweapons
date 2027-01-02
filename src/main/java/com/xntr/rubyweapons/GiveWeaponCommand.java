@@ -64,7 +64,7 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
                     "§7No active ability.",
                     "§a+$2/block §7+ rarity multiplier."
             );
-            itemModelStr = "minecraft:driller";
+            itemModelStr = null;
         }
 
         if (sec != null) {
@@ -77,7 +77,9 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
 
             name = sec.getString("name", name).replace('&', '§');
             cmd = sec.getInt("custom-model-data", 0);
-            itemModelStr = sec.getString("item-model", itemModelStr);
+            if (!id.equals("driller")) {
+                itemModelStr = sec.getString("item-model", itemModelStr);
+            }
 
             List<String> rawLore = sec.getStringList("lore");
             if (!rawLore.isEmpty()) {
@@ -95,7 +97,7 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
             meta.setDisplayName(name);
             meta.setLore(lore);
 
-            if (itemModelStr != null && !itemModelStr.isBlank()) {
+            if (!id.equals("driller") && itemModelStr != null && !itemModelStr.isBlank()) {
                 NamespacedKey modelKey = NamespacedKey.fromString(
                         itemModelStr.contains(":") ? itemModelStr.trim().toLowerCase() : "minecraft:" + itemModelStr.trim().toLowerCase()
                 );
@@ -108,7 +110,7 @@ public class GiveWeaponCommand implements CommandExecutor, TabCompleter {
                 }
             }
 
-            if (cmd > 0) {
+            if (!id.equals("driller") && cmd > 0) {
                 CustomModelDataComponent cmdComp = meta.getCustomModelDataComponent();
                 cmdComp.setFloats(List.of((float) cmd));
                 meta.setCustomModelDataComponent(cmdComp);
