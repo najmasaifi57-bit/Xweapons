@@ -14,6 +14,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -55,9 +56,9 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
     public void openWeaponsMenu(Player player) {
         Inventory inv = Bukkit.createInventory(null, 27, WEAPONS_MENU_TITLE);
 
+        int slot = 10;
         ConfigurationSection weaponsSec = plugin.getConfig().getConfigurationSection("weapons");
         if (weaponsSec != null) {
-            int slot = 10;
             for (String weaponId : weaponsSec.getKeys(false)) {
                 if (slot >= 17) break;
                 ConfigurationSection sec = weaponsSec.getConfigurationSection(weaponId);
@@ -66,6 +67,11 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
                 ItemStack weaponItem = GiveWeaponCommand.createWeapon(plugin, weaponId);
                 inv.setItem(slot++, weaponItem);
             }
+        }
+
+        ConfigurationSection gadaSec = plugin.getConfig().getConfigurationSection("ancient-gada");
+        if (slot < 17 && (gadaSec == null || gadaSec.getBoolean("enabled", true))) {
+            inv.setItem(slot++, GiveWeaponCommand.createWeapon(plugin, "ancient_gada"));
         }
 
         ItemStack backBtn = new ItemStack(Material.ARROW);
@@ -77,6 +83,27 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
         inv.setItem(22, backBtn);
 
         player.openInventory(inv);
+    }
+
+    private Set<String> getAllWeaponKeys() {
+        Set<String> keys = new LinkedHashSet<>();
+        ConfigurationSection sec = plugin.getConfig().getConfigurationSection("weapons");
+        if (sec != null) {
+            for (String key : sec.getKeys(false)) {
+                keys.add(key.toLowerCase());
+            }
+        }
+        if (plugin.getConfig().isConfigurationSection("ancient-gada")) {
+            keys.add("ancient_gada");
+        }
+        return keys;
+    }
+
+    private String resolveConfigRoot(String weapon) {
+        if (weapon.equalsIgnoreCase("ancient_gada") && !plugin.getConfig().isConfigurationSection("weapons.ancient_gada")) {
+            return "ancient-gada";
+        }
+        return "weapons." + weapon.toLowerCase();
     }
 
     @Override
@@ -115,8 +142,7 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
         }
 
         if (sub.equals("list")) {
-            ConfigurationSection sec = plugin.getConfig().getConfigurationSection("weapons");
-            Set<String> keys = sec != null ? sec.getKeys(false) : Collections.emptySet();
+            Set<String> keys = getAllWeaponKeys();
             sender.sendMessage("§eWeapons: §f" + (keys.isEmpty() ? "none" : String.join(", ", keys)));
             return true;
         }
@@ -128,7 +154,7 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
             }
             String weapon = args[1].toLowerCase();
             String subPath = args[2];
-            String path = "weapons." + weapon + "." + subPath;
+            String path = resolveConfigRoot(weapon) + "." + subPath;
             if (!plugin.getConfig().contains(path)) {
                 sender.sendMessage("§cPath not found: " + path);
                 return true;
@@ -170,10 +196,8 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 2 && args[0].equalsIgnoreCase("set")) {
-            ConfigurationSection sec = plugin.getConfig().getConfigurationSection("weapons");
-            if (sec == null) return Collections.emptyList();
             String prefix = args[1].toLowerCase();
-            return sec.getKeys(false).stream().filter(k -> k.toLowerCase().startsWith(prefix)).toList();
+            return getAllWeaponKeys().stream().filter(k -> k.startsWith(prefix)).toList();
         }
 
         if (args.length == 3 && args[0].equalsIgnoreCase("set")) {
@@ -185,6 +209,11 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
                     "ability.damage",
                     "ability.range",
                     "ability.cooldown",
+                    "slam.cooldown-seconds",
+                    "slam.damage-hearts",
+                    "slam.radius",
+                    "freeze.cooldown-seconds",
+                    "freeze.duration-seconds",
                     "dash.enabled",
                     "dash.speed",
                     "dash.cooldown",
