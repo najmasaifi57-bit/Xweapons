@@ -2,6 +2,7 @@ package com.xntr.rubyweapons;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -11,8 +12,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -65,13 +66,29 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
                 if (sec != null && !sec.getBoolean("enabled", true)) continue;
 
                 ItemStack weaponItem = GiveWeaponCommand.createWeapon(plugin, weaponId);
-                inv.setItem(slot++, weaponItem);
+                if (weaponItem != null) {
+                    inv.setItem(slot++, weaponItem);
+                }
             }
         }
 
         ConfigurationSection gadaSec = plugin.getConfig().getConfigurationSection("ancient-gada");
         if (slot < 17 && (gadaSec == null || gadaSec.getBoolean("enabled", true))) {
-            inv.setItem(slot++, GiveWeaponCommand.createWeapon(plugin, "ancient_gada"));
+            ItemStack gadaItem = GiveWeaponCommand.createWeapon(plugin, "ancient_gada");
+            if (gadaItem != null) {
+                inv.setItem(slot++, gadaItem);
+            }
+        }
+
+        ConfigurationSection drillerSec = plugin.getConfig().getConfigurationSection("driller");
+        if (slot < 17 && (drillerSec == null || drillerSec.getBoolean("enabled", true))) {
+            ItemStack drillerItem = GiveWeaponCommand.createWeapon(plugin, "driller");
+            if (drillerItem == null && plugin.getWeaponListener() != null) {
+                drillerItem = plugin.getWeaponListener().createDriller();
+            }
+            if (drillerItem != null) {
+                inv.setItem(slot++, drillerItem);
+            }
         }
 
         ItemStack backBtn = new ItemStack(Material.ARROW);
@@ -96,6 +113,9 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
         if (plugin.getConfig().isConfigurationSection("ancient-gada")) {
             keys.add("ancient_gada");
         }
+        if (plugin.getConfig().isConfigurationSection("driller")) {
+            keys.add("driller");
+        }
         return keys;
     }
 
@@ -103,7 +123,78 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
         if (weapon.equalsIgnoreCase("ancient_gada") && !plugin.getConfig().isConfigurationSection("weapons.ancient_gada")) {
             return "ancient-gada";
         }
+        if (weapon.equalsIgnoreCase("driller") && !plugin.getConfig().isConfigurationSection("weapons.driller")) {
+            return "driller";
+        }
         return "weapons." + weapon.toLowerCase();
+    }
+
+    private String detectWeaponId(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return null;
+        ItemMeta meta = item.getItemMeta();
+
+        NamespacedKey idKey = new NamespacedKey(plugin, "weapon_id");
+        String id = meta.getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
+        if (id != null && !id.isBlank()) return id.toLowerCase();
+
+        NamespacedKey gadaKey = new NamespacedKey(plugin, "ancient_gada");
+        Byte gadaFlag = meta.getPersistentDataContainer().get(gadaKey, PersistentDataType.BYTE);
+        if (gadaFlag != null && gadaFlag == 1) return "ancient_gada";
+
+        NamespacedKey drillerKey = new NamespacedKey(plugin, "driller_pickaxe");
+        Byte drillerFlag = meta.getPersistentDataContainer().get(drillerKey, PersistentDataType.BYTE);
+        if (drillerFlag != null && drillerFlag == 1) return "driller";
+
+        return null;
+    }
+
+    private String getWeaponDisplayName(String weaponId) {
+        if ("ancient_gada".equalsIgnoreCase(weaponId)) {
+            return plugin.getConfig().getString("ancient-gada.name", "&6&lAncient Gada").replace('&', '§');
+        }
+        if ("driller".equalsIgnoreCase(weaponId)) {
+            return plugin.getConfig().getString("driller.name", "&6&lDriller").replace('&', '§');
+        }
+        String cfgName = plugin.getConfig().getString("weapons." + weaponId + ".name");
+        if (cfgName != null && !cfgName.isBlank()) {
+            return cfgName.replace('&', '§');
+        }
+        return weaponId;
+    }
+
+    private void sendHoldersList(CommandSender sender) {
+        sender.sendMessage("§4§lXweapons §8- §7Active Holders:");
+        int holderCount = 0;
+
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            Set<String> foundNames = new LinkedHashSet<>();
+
+            for (ItemStack item : player.getInventory().getContents()) {
+                String id = detectWeaponId(item);
+                if (id != null) {
+                    foundNames.add(getWeaponDisplayName(id));
+                }
+            }
+            for (ItemStack item : player.getInventory().getArmorContents()) {
+                String id = detectWeaponId(item);
+                if (id != null) {
+                    foundNames.add(getWeaponDisplayName(id));
+                }
+            }
+            String offId = detectWeaponId(player.getInventory().getItemInOffHand());
+            if (offId != null) {
+                foundNames.add(getWeaponDisplayName(offId));
+            }
+
+            if (!foundNames.isEmpty()) {
+                holderCount++;
+                sender.sendMessage("§e" + player.getName() + " §8-> §f" + String.join("§7, §f", foundNames));
+            }
+        }
+
+        if (holderCount == 0) {
+            sender.sendMessage("§7Koi online player Xweapons hold nahi kar raha.");
+        }
     }
 
     @Override
@@ -118,7 +209,7 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
             if (sender instanceof Player player) {
                 openMainMenu(player);
             } else {
-                sender.sendMessage("Usage: /xw <gui|reload|list|set>");
+                sender.sendMessage("Usage: /xw <gui|reload|list|holders|set>");
             }
             return true;
         }
@@ -147,6 +238,11 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
+        if (sub.equals("holders")) {
+            sendHoldersList(sender);
+            return true;
+        }
+
         if (sub.equals("set")) {
             if (args.length < 4) {
                 sender.sendMessage("§eUsage: /xw set <weapon> <path> <value>");
@@ -166,7 +262,7 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        sender.sendMessage("§eUsage: /xw <gui|reload|list|set>");
+        sender.sendMessage("§eUsage: /xw <gui|reload|list|holders|set>");
         return true;
     }
 
@@ -190,7 +286,7 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
         if (!sender.hasPermission("server.admin")) return Collections.emptyList();
 
         if (args.length == 1) {
-            List<String> subs = List.of("gui", "reload", "list", "set");
+            List<String> subs = List.of("gui", "reload", "list", "holders", "set");
             String prefix = args[0].toLowerCase();
             return subs.stream().filter(s -> s.startsWith(prefix)).toList();
         }
@@ -204,6 +300,9 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
             List<String> paths = List.of(
                     "enabled",
                     "item-model",
+                    "custom-model-data",
+                    "economy.enabled",
+                    "economy.base-per-block",
                     "ability.enabled",
                     "ability.type",
                     "ability.damage",
