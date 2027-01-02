@@ -4,8 +4,8 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.xntr</groupId>
-    <artifactId>RubyWeapons</artifactId>
-    <version>1.0.0</version>
+    <artifactId>Xweapons</artifactId>
+    <version>0.1</version>
 
     <properties>
         <java.version>21</java.version>
@@ -29,6 +29,7 @@
     </dependencies>
 
     <build>
+        <finalName>Xweapons-${project.version}</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
