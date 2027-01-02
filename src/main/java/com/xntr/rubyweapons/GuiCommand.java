@@ -55,13 +55,19 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
     }
 
     public void openWeaponsMenu(Player player) {
-        Inventory inv = Bukkit.createInventory(null, 27, WEAPONS_MENU_TITLE);
+        Inventory inv = Bukkit.createInventory(null, 54, WEAPONS_MENU_TITLE);
 
-        int slot = 10;
+        int[] slots = {
+                10, 11, 12, 13, 14, 15, 16,
+                19, 20, 21, 22, 23, 24, 25,
+                28, 29, 30, 31, 32, 33, 34
+        };
+        int idx = 0;
+
         ConfigurationSection weaponsSec = plugin.getConfig().getConfigurationSection("weapons");
         if (weaponsSec != null) {
             for (String weaponId : weaponsSec.getKeys(false)) {
-                if (slot >= 17) break;
+                if (idx >= slots.length) break;
                 ConfigurationSection sec = weaponsSec.getConfigurationSection(weaponId);
                 if (sec != null && !sec.getBoolean("enabled", true)) continue;
 
@@ -70,14 +76,14 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
                     weaponItem = plugin.createWeaponItem(weaponId);
                 }
                 if (weaponItem != null) {
-                    inv.setItem(slot++, weaponItem);
+                    inv.setItem(slots[idx++], weaponItem);
                 }
             }
         }
 
         // Ancient Gada (always show unless ancient-gada.enabled is false)
         boolean gadaEnabled = plugin.getConfig().getBoolean("ancient-gada.enabled", true);
-        if (gadaEnabled) {
+        if (gadaEnabled && idx < slots.length) {
             ItemStack gadaItem = null;
             if (plugin.getWeaponListener() != null) {
                 gadaItem = plugin.getWeaponListener().createAncientGada();
@@ -86,13 +92,13 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
                 gadaItem = GiveWeaponCommand.createWeapon(plugin, "ancient_gada");
             }
             if (gadaItem != null) {
-                inv.setItem(slot < 17 ? slot++ : 19, gadaItem);
+                inv.setItem(slots[idx++], gadaItem);
             }
         }
 
         // Driller Pickaxe (always show unless driller.enabled is false)
         boolean drillerEnabled = plugin.getConfig().getBoolean("driller.enabled", true);
-        if (drillerEnabled) {
+        if (drillerEnabled && idx < slots.length) {
             ItemStack drillerItem = null;
             if (plugin.getWeaponListener() != null) {
                 drillerItem = plugin.getWeaponListener().createDriller();
@@ -101,7 +107,7 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
                 drillerItem = GiveWeaponCommand.createWeapon(plugin, "driller");
             }
             if (drillerItem != null) {
-                inv.setItem(slot < 17 ? slot++ : 20, drillerItem);
+                inv.setItem(slots[idx++], drillerItem);
             }
         }
 
@@ -111,7 +117,7 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
             backMeta.setDisplayName("§7Back");
             backBtn.setItemMeta(backMeta);
         }
-        inv.setItem(22, backBtn);
+        inv.setItem(49, backBtn);
 
         player.openInventory(inv);
     }
@@ -241,6 +247,9 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
 
         if (sub.equals("reload")) {
             plugin.reloadConfig();
+            if (plugin.getWeaponListener() != null) {
+                plugin.getWeaponListener().startAncientGadaWarningTask();
+            }
             String msg = plugin.getConfig().getString("settings.messages.reloaded", "&aXweapons config reloaded.").replace('&', '§');
             sender.sendMessage(msg);
             return true;
@@ -288,10 +297,13 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
             if (raw.contains(".")) return Double.parseDouble(raw);
             return Integer.parseInt(raw);
         } catch (NumberFormatException ignored) {
-            if (path.equalsIgnoreCase("item-model") || path.endsWith(".item-model")) {
-                return raw.trim().toLowerCase();
+            String lower = path.toLowerCase();
+            if (lower.equals("item-model") || lower.endsWith(".item-model")
+                    || lower.equals("name") || lower.endsWith(".name")
+                    || lower.contains("msg") || lower.contains("actionbar")) {
+                return raw.trim();
             }
-            return raw.toUpperCase();
+            return raw.trim().toUpperCase();
         }
     }
 
@@ -313,6 +325,7 @@ public class GuiCommand implements CommandExecutor, TabCompleter {
         if (args.length == 3 && args[0].equalsIgnoreCase("set")) {
             List<String> paths = List.of(
                     "enabled",
+                    "name",
                     "item-model",
                     "custom-model-data",
                     "economy.enabled",
